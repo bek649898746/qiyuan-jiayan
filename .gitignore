@@ -1,5 +1,6 @@
 # 构建产物
 *.exe
+!opt_zh.exe
 *.o
 *.obj
 *.bin
@@ -265,7 +266,6 @@ scripts/gate_baselines.json
 /src/*.jy
 !/src/manifest.json
 
-# 文档站构建产物
-site_docs/
-site_build/
-__pycache__/
+# 证据 perfile 必须入库（2026-12-02：*.log 曾把它们静默跳过，导致仓库只有旧世代）
+!_evidence/**/logs/**/
+!_evidence/**/logs/**/*.log

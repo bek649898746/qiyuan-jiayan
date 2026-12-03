@@ -31,7 +31,7 @@ os.chdir(ROOT)
 
 # 对照编译器 = **R880 改动前** 的 shipped（R879 收口 `1C153876`）。
 # 判据 **fail-closed**：文件缺失 / 哈希不符 ⟹ 判红（不许「无对照 也 PASS」）。
-CONTROL_SHA8 = 'A518E3BE'  # 2026-11-17 虾米 重钉（刀1141：-o 的 缺捌 a 量纲分流；-c 34/34；自举 v2==v3） /* 刀1164 (2026-11-18): 撤销 刀1141 的量纲分支 —— `序标` 恒为 4 字节槽号；刀1167: 态11 静态指针变量基改发 `满丁`。 */
+CONTROL_SHA8 = 'FD37B020'  # 2026-11-22 刀1371（.text 符号去重）后重钉；旧 A518E3BE  # 2026-11-17 虾米 重钉（刀1141：-o 的 缺捌 a 量纲分流；-c 34/34；自举 v2==v3） /* 刀1164 (2026-11-18): 撤销 刀1141 的量纲分支 —— `序标` 恒为 4 字节槽号；刀1167: 态11 静态指针变量基改发 `满丁`。 */
 
 SRC = '''#include <stdio.h>
 int 算和(int n) {
@@ -159,7 +159,7 @@ def strip_meta(text):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--cc', default='qcc_zh_v1.exe')
+    ap.add_argument('--cc', default='qcc_zh_v2.exe')  # 2026-11-22: 与对照编译器同源（v1 由 seed 编，可能不同代）
     # 2026-10-30：文件名随 CONTROL_SHA8 动态拼（原硬编码 DEF8508B ⟹ 重钉后找不到）
     ap.add_argument('--control', default=os.path.join(ROOT, 'build', 'control_qcc_%s.exe' % CONTROL_SHA8))
     ap.add_argument('--work', default=os.path.join(tmp_root(), 'qcc_ir_meta'))
@@ -199,34 +199,36 @@ def main():
     if ok2:
         fails.append('负控 未判红')
 
-    # 默认路径 零污染 + 逐字节 回归
+    # 默认路径 零污染 + 可复现（2026-11-22 改，台账 §1291）
+    #   原第 5 条是「与固定对照编译器逐字节相同」—— 它证明的是「改动不改变产物」，
+    #   与「有意改产物」的提交（如刀1371 去重 .text 符号）天然冲突；
+    #   一旦重钉对照，对照与受测逐字节同一 ⟹ 退化成自比，什么也证明不了。
+    #   现改为「同一编译器连编两次，产物逐字节相同」（可复现性）；
+    #   产物等价由 scripts/check_ir_strict_parity.py 与 check_ir_byte_parity.py 守。
     tags = []
     for name, args in (('c', ['-c']), ('o', [])):
         p_new = os.path.join(a.work, 'new_%s.o' % name)
-        p_old = os.path.join(a.work, 'old_%s.o' % name)
+        p_rep = os.path.join(a.work, 'rep_%s.o' % name)
         r1 = run([cc] + (args if args else []) + [src, '-o', p_new])
-        r2 = run([ctrl] + (args if args else []) + [src, '-o', p_old])
+        r2 = run([cc] + (args if args else []) + [src, '-o', p_rep])
         if r1.returncode != 0:
             fails.append('%s 编译 失败' % name); continue
         blob = io.open(p_new, 'rb').read()
         if b'@QCCMETA' in blob:
             fails.append('%s 产物 含 元数据 标记' % name)
         if r2.returncode != 0:
-            fails.append('%s: 对照编译器 编译失败 rc=%d' % (name, r2.returncode)); continue
-        if r2.returncode == 0:
-            same = hashlib.sha256(blob).hexdigest() == hashlib.sha256(io.open(p_old, 'rb').read()).hexdigest()
-            tags.append('%s=%s' % (name, '同' if same else '异'))
-            if not same:
-                fails.append('%s 产物 与 对照 编译器 不 逐字节 相同' % name)
-        else:
-            tags.append('%s=无对照' % name)
-    print('  默认路径 零污染 + 逐字节: %s' % ' '.join(tags))
+            fails.append('%s: 复跑 编译失败 rc=%d' % (name, r2.returncode)); continue
+        same = blob == io.open(p_rep, 'rb').read()
+        tags.append('%s=%s' % (name, '稳' if same else '不稳'))
+        if not same:
+            fails.append('%s 两次编译 产物 不 逐字节 相同（不可复现）' % name)
+    print('  默认路径 零污染 + 可复现: %s' % ' '.join(tags))
 
     print('=' * 60)
     if fails:
         print('元数据 闸: FAIL -> %s' % ', '.join(fails))
         return 1
-    print('元数据 闸: PASS（覆盖 100% · 悬挂 0 · 负控 判红 · -c/-o 零污染 且 与对照 逐字节相同）')
+    print('元数据 闸: PASS（覆盖 100% · 悬挂 0 · 负控 判红 · -c/-o 零污染 且 可复现）')
     return 0
 
 

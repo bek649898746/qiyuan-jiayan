@@ -1839,3 +1839,24 @@ void __qcc_sc_join(void **t) {
     CloseHandle(*t);
     *t = 0;
 }
+
+/* 刀1671 (2026-12-01 虾米): MSVC x64 内建 `__umulh` —— 无符号 64×64 乘 取 高 64 位。
+   sqlite3Multiply128 的 `#elif defined(_WIN64) && !defined(SQLITE_DISABLE_INTRINSIC)` 分支 直呼它;
+   甲言 无 该 内建 ⟹ 原 A1001。实现 走 32 位 分块 (不 依赖 128 位 类型):
+     a*b = aH*bH*2^64 + (aH*bL + aL*bH)*2^32 + aL*bL
+     高 64 = aH*bH + (aH*bL + aL*bH + (aL*bL >> 32)) >> 32
+   有符号版 `__mulh` 同 分块 (按 无符号 乘 再 依 符号 修正)。 */
+unsigned long long __umulh(unsigned long long a, unsigned long long b) {
+    unsigned long long aL = a & 0xFFFFFFFFull, aH = a >> 32;
+    unsigned long long bL = b & 0xFFFFFFFFull, bH = b >> 32;
+    unsigned long long ll = aL * bL;
+    unsigned long long mid = (ll >> 32) + (aL * bH & 0xFFFFFFFFull) + (aH * bL & 0xFFFFFFFFull);
+    return aH * bH + (aL * bH >> 32) + (aH * bL >> 32) + (mid >> 32);
+}
+
+long long __mulh(long long a, long long b) {
+    unsigned long long u = __umulh((unsigned long long)a, (unsigned long long)b);
+    if (a < 0) u -= (unsigned long long)b;
+    if (b < 0) u -= (unsigned long long)a;
+    return (long long)u;
+}

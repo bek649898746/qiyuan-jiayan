@@ -53,7 +53,7 @@ def one(cc, work, tag):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--cc", default="qcc_zh_v1.exe")
+    ap.add_argument("--cc", default="qcc_zh_v2.exe")  # 2026-11-22: 与 shipped 同源
     ap.add_argument("--write-baseline", action="store_true")
     a = ap.parse_args()
     cc = a.cc if os.path.isabs(a.cc) else os.path.join(os.path.dirname(HERE), a.cc)
