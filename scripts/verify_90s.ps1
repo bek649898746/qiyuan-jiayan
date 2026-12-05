@@ -99,6 +99,15 @@ $djOut = (Get-Content $djOutFile -Raw -Encoding UTF8 -ErrorAction SilentlyContin
 $djErr = (Get-Content $djErrFile -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)
 if ($djOut -and $djOut.Trim().Length -gt 0) { $dj = $djOut } else { $dj = $djErr }
 if (-not $dj) { $dj = '' }
+
+# [2026-12-06] --dj 的契约是「stderr 纯 JSON」，但编译器探针会把 [S]/[T] 行写在
+#   JSON 之前（实测 seed A77FE455：stderr 53 行，前 50 行是 [S] 隔排 探针，JSON 在尾部）。
+#   ConvertFrom-Json 遇到这些前缀会炸 "Invalid JSON primitive: S"。
+#   从最后一个 {"diagnostics" 起截取，容忍探针噪音（JSON 在尾部，前面是噪音）。
+if ($dj) {
+    $jidx = $dj.LastIndexOf('{"diagnostics"')
+    if ($jidx -gt 0) { $dj = $dj.Substring($jidx) }
+}
 $djok = $false; $djmsg = $dj.Trim()
 if ($dj -match '\{"diagnostics"') {
     try {
