@@ -69,6 +69,21 @@ def main():
             q.put(line.rstrip('\n'))
     threading.Thread(target=reader, daemon=True).start()
 
+    # [D1425 2026-12-06] stderr MUST be drained concurrently.
+    #   原实现 stderr=PIPE 却只在最后 read() 一次：编译器往 stderr 写超过管道缓冲
+    #   (约 4-64KB) 就会阻塞在 输出到文件(错误流,...) 里死等，serve 从此不再应答。
+    #   实测：qcc_zh_v2.exe(8E819B95) 探针每编译刷 50+ 行 -> 第二次 compile 即卡死。
+    _err_tail = []
+    def reader_err():
+        try:
+            for line in p.stderr:
+                _err_tail.append(line.rstrip('\n'))
+                if len(_err_tail) > 200:
+                    del _err_tail[0:100]
+        except Exception:
+            pass
+    threading.Thread(target=reader_err, daemon=True).start()
+
     fails = []
 
     def send(obj, compact=True):
@@ -155,7 +170,7 @@ def main():
         p.kill()
         rc = -1
         fails.append('quit 后 10s 未退出')
-    err = (p.stderr.read() or '').strip().splitlines()
+    err = [x for x in _err_tail if x.strip()]   # [D1425] 改用并发排空的尾部，不再 read() 阻塞
     if rc != 0 and not fails:
         fails.append('serve 退出码 %d' % rc)
 
