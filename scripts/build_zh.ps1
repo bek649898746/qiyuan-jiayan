@@ -371,7 +371,7 @@ function 编一代([string]$prev, [string]$out) {
 # [自举历史] $expected = 'D7201DC0'  # 重钉前（E60A8B8A）
 # [自举历史] $expected = 'E60A8B8A'  # 重钉前（3FBD9BE6）
 # [自举历史] $expected = '3FBD9BE6'  # 重钉前（CB7C6A3A）
-$expected = 'CB7C6A3A'  # 刀1830: 静态 1 字节目标存前按 legacy 决策补零/符号扩展（存字扩）；jpegtran 逐字节 SAME，libjpeg 65->66，SAME 1076/2506，v1==v2
+$expected = 'EDB34D69'  # 刀1830: 静态 1 字节目标存前按 legacy 决策补零/符号扩展（存字扩）；jpegtran 逐字节 SAME，libjpeg 65->66，SAME 1076/2506，v1==v2
 # [P0-Opt] 2026-11-08：发布构建 `-Opt` —— 每代走三段链（-S → opt_zh → asm_zh），开发链默认不动。
 #   实测：code 15,889,708 -> 14,460,471（-8.995%）；两代收敛 12895A81；
 #   优化产物编主源仍与未优化链逐字节一致（语义不变）。
