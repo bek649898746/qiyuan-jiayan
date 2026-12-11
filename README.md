@@ -60,12 +60,12 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 >
 > | 项 | 值 |
 > |:--|:--|
-> | 生成时间 | **2026-12-11 04:38** |
-> | HEAD | `74679b9b`（分支 `publish`） |
-> | 自举不动点 | **`CB7C6A3A`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
+> | 生成时间 | **2026-12-12 07:36** |
+> | HEAD | `19e70577`（分支 `publish`） |
+> | 自举不动点 | **`EDB34D69`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
 > | 主源 | **48015 行**（`srclib_jiayan/qcc_zh.jy`） |
 > | 特性锚 | **1745 条目**（闸内 `CORE_FEAT`，实际跑的数）· `feat_zh_*.c` **1495 文件** |
-> | 种子指纹 | `A77FE455`（`qcc_zh_seed.exe` SHA256 前 8 位） |
+> | 种子指纹 | `946141DA`（`qcc_zh_seed.exe` SHA256 前 8 位） |
 >
 > **数字会过期。** 主线约 **1.5 提交/小时**：30 小时可前进 ~46 提交、~4 代不动点。
 > 想知道**现在**的准确值，跑：
