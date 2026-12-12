@@ -13,6 +13,7 @@
 `整 甲 = 1;` 和 `int 甲 = 1;` 是同一件事 —— 两种写法可以混在同一个文件里。
 整个编译器**约 4.8 万行**全部用甲言自己写；**它编译自己两次，两次哈希必须相同。**
 **Windows 与 Linux 都能自举** —— 同一份源码，两个平台各自收敛到自己的不动点（两者不同是正常的：目标格式与 ABI 不同）。
+**工具链四件套全部自研**：`qcc_zh`（编译器）+ `asm_zh`（中文汇编器）+ `jyld`（COFF 链接器）+ `jycc`（编译驱动）——从源码到 `.exe` 全程不依赖外部汇编器与链接器。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![自举](https://img.shields.io/badge/%E8%87%AA%E4%B8%BE-v1%3D%3Dv2%3D%3D%24expected-brightgreen)
