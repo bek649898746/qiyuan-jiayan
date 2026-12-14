@@ -371,14 +371,118 @@ function 编一代([string]$prev, [string]$out) {
 # [自举历史] $expected = 'D7201DC0'  # 重钉前（E60A8B8A）
 # [自举历史] $expected = 'E60A8B8A'  # 重钉前（3FBD9BE6）
 # [自举历史] $expected = '3FBD9BE6'  # 重钉前（CB7C6A3A）
-$expected = 'EDB34D69'  # 刀1830: 静态 1 字节目标存前按 legacy 决策补零/符号扩展（存字扩）；jpegtran 逐字节 SAME，libjpeg 65->66，SAME 1076/2506，v1==v2
+# [自举历史] $expected = 'CB7C6A3A'  # 重钉前（A6DF87E8）
+# [自举历史] $expected = 'A6DF87E8'  # 重钉前（24D60B62）
+# [自举历史] $expected = '24D60B62'  # 重钉前（6C24E1A8）
+# [自举历史] $expected = '6C24E1A8'  # 重钉前（137BA9FD）
+# [自举历史] $expected = '137BA9FD'  # 重钉前（0B2285CA）
+# [自举历史] $expected = '0B2285CA'  # 重钉前（FD9D5BDE）
+# [自举历史] $expected = 'FD9D5BDE'  # 重钉前（F64ED3E4）
+# [自举历史] $expected = 'F64ED3E4'  # 重钉前（C41ACA1D）
+# [自举历史] $expected = 'C41ACA1D'  # 重钉前（63335601）
+# [自举历史] $expected = '63335601'  # 重钉前（47C7DD24）
+# [自举历史] $expected = '47C7DD24'  # 重钉前（D5511C07）
+# [自举历史] $expected = 'D5511C07'  # 重钉前（E77FDDE4）
+# [自举历史] $expected = 'E77FDDE4'  # 重钉前（10C84F7D）
+# [自举历史] $expected = '10C84F7D'  # 重钉前（5F27D97E）
+# [自举历史] $expected = '5F27D97E'  # 重钉前（46086816）
+# [自举历史] $expected = '46086816'  # 重钉前（6154976A）
+# [自举历史] $expected = '6154976A'  # 重钉前（2C2B9B6E）
+# [自举历史] $expected = '2C2B9B6E'  # 重钉前（7EF3296C）
+# [自举历史] $expected = '7EF3296C'  # 重钉前（ADB0D291）
+# [自举历史] $expected = 'ADB0D291'  # 重钉前（DFF3BCD7）
+# [自举历史] $expected = 'DFF3BCD7'  # 重钉前（5C3A6DCF）
+# [自举历史] $expected = '5C3A6DCF'  # 重钉前（84F685FE）
+# [自举历史] $expected = '84F685FE'  # 重钉前（13AC29CB）
+# [自举历史] $expected = '13AC29CB'  # 重钉前（DCE977EF）
+# [自举历史] $expected = 'DCE977EF'  # 重钉前（C54558A9）
+# [自举历史] $expected = 'C54558A9'  # 重钉前（AE2BB4E9）
+# [自举历史] $expected = 'AE2BB4E9'  # 重钉前（A41E9236）
+# [自举历史] $expected = 'A41E9236'  # 重钉前（6EA60D06）
+# [自举历史] $expected = '6EA60D06'  # 重钉前（94E0C9F4）
+# [自举历史] $expected = '94E0C9F4'  # 重钉前（DBF4EA58）
+# [自举历史] $expected = 'DBF4EA58'  # 重钉前（D1D91357）
+# [自举历史] $expected = 'D1D91357'  # 重钉前（74E54D40）
+# [自举历史] $expected = '74E54D40'  # 重钉前（0AAF462F）
+# [自举历史] $expected = '0AAF462F'  # 重钉前（4A5B7E9E）
+# [自举历史] $expected = '4A5B7E9E'  # 重钉前（C03A63CF）
+# [自举历史] $expected = 'C03A63CF'  # 重钉前（4B67EF35）
+# [自举历史] $expected = '4B67EF35'  # 重钉前（9B0753A4）
+# [自举历史] $expected = '9B0753A4'  # 重钉前（B500B172）
+# [自举历史] $expected = 'B500B172'  # 重钉前（69B1FA0C）
+# [自举历史] $expected = '69B1FA0C'  # 重钉前（5DE5E963）
+# [自举历史] $expected = '5DE5E963'  # 重钉前（48799758）
+# [自举历史] $expected = '48799758'  # 重钉前（ADB53498）
+# [自举历史] $expected = 'ADB53498'  # 重钉前（C87A7064）
+# [自举历史] $expected = 'C87A7064'  # 重钉前（8E819B95）
+# [自举历史] $expected = '8E819B95'  # 重钉前（0C28C6C9）
+# [自举历史] $expected = '0C28C6C9'  # 重钉前（8EBD551D）
+# [自举历史] $expected = '8EBD551D'  # 刀1956（重钉前）
+# [自举历史] $expected = 'CAC046ED'  # 刀1959（重钉前）
+# [自举历史] $expected = '24BABAD6'  # 刀1960（重钉前）
+# [自举历史] $expected = 'E595DE3D'  # 刀1961（重钉前）
+# [自举历史] $expected = '6BCE3B06'  # 刀1962（重钉前）
+# [自举历史] $expected = '1A2137F4'  # 刀1964（重钉前）
+# [自举历史] $expected_前 = 'B07E6A7C'  # knife1967-1969: macro-generated fn name / braced scalar init / comma-continued string array（2026-12-06 刀1973/1974 前）
+# [自举历史] $expected_前 = '79E13A60'  # 刀1973+1974 首版（2026-12-06，刀1975 前）
+# [自举历史] $expected_前 = 'E2616AAA'  # 刀1973-1975（2026-12-06，刀1976 前）
+# [自举历史] $expected_前 = 'ED97CCF8'  # 刀1976（2026-12-06，刀1978 前）
+# [自举历史] $expected_前 = '4F9312E1'  # 刀1978（2026-12-06，刀1979 前）
+# [自举历史] $expected_前 = '7D7EF0E5'  # 刀1979（2026-12-06，刀1980 前）
+# [自举历史] $expected_前 = 'FBF936BA'  # knife1980 (2026-12-06)
+# [自举历史] $expected_前 = 'C667084C'  # knife1988c (2026-12-06)
+# [自举历史] $expected_前 = '2717E382'  # knife1989-1992c (2026-12-06)
+# [自举历史] $expected_前 = '5DA36D7D'  # knife1993 (2026-12-06)
+# [自举历史] $expected_前 = '8069A1D1'  # 刀2057（2026-12-09，刀2058b 前）
+# [自举历史] $expected_前 = 'E60BAF0D'  # 刀2059（2026-12-09，刀2060 前）
+# [自举历史] $expected_前 = '37482D96'  # 刀2060 (2026-12-09): 重定位表按 段次 去重（计数+填充双去重）+ 待写写 rel32 —— 修 git add-patch.c 的等长错位与 .o 多 60 字节
+# [自举历史] $expected_前 = '6A7E915B'  # 刀2108 (2026-12-09): 写目标链的根变量沿链回溯 —— 三级链(data->state.conn_cache->last_cleanup)登记基偏/链级数，修 curl/url.c -32
+# [自举历史] $expected_前 = '1754BBCC'  # 刀2109 (2026-12-09, 大哥裁定): 表达式基成员写先按表达式类型求字段偏移，全类型扫描降为兜底 —— 修 legacy 写错址(next@0x10)，formdata.c 转 SAME
+# [自举历史] $expected_前 = 'F3593EA4'  # 刀2110 (2026-12-09): 静态 8/2 字节目标写补 存扩/存短扩 扩展（与帧目标同源）—— 修 git sh-i18n--envsubst.c -3
+# [自举历史] $expected_前 = 'EB0D66B6'  # 刀2115 (2026-12-09): 调用侧 sret —— 隐藏指针实参进 L1 快照 + rcx=&目标 + 实参寄存器后移 + sret 声明只发调用不存回；修 git/rebase.c
+# [自举历史] $expected_前 = '38D1005D'  # 刀2116 (2026-12-09): 重跑期冻结 参压深 —— 嵌套调用重跑 16B 对齐奇偶 与首遍同源；修 git object-name/show-branch/pretty
+# [自举历史] $expected_前 = '87FC4243'  # 刀2117 (2026-12-09): 存态32 结构体元素步长不再钳成 4 —— 指针变量 p[i++] = 16B 结构体 按真实 sizeof 缩放；修 git cat-file/reftable-stack
+# [自举历史] $expected_前 = '533CA14A'  # 刀2118 (2026-12-09): 结构体标签 逗号续声明符 多星 记真实 指深（原 **b 漏记 ⟹ (*b)->x 少一次载入）；修 git/environment.c
+# [自举历史] $expected_前 = 'E0575C80'  # 刀2119 (2026-12-09): 态22 链模型末级偏移只在 基偏>=0 时跳过（原 链级数>=2 误跳 ⟹ checkout/diff 漏 add）
+# [自举历史] $expected_前 = '51562313'  # 刀2120 (2026-12-09): 条件跳首遍落 条长[] 宽度快照 —— L1 回放不再用陈旧词法上下文重算 表达式是否长；修 git.c
+# [自举历史] $expected_前 = 'ED540553'  # 刀2121 (2026-12-10): 静态基按登记快照发射（缺捌/满丁）—— 态22/态13 静态基不再重跑 legacy；修 git/fsck.c
+# [自举历史] $expected_前 = '3D3534A9'  # 刀2122 (2026-12-10): 态23 变量基次序（缩放→载基）—— 修 git/tree-walk.c; v1==v2
+# [自举历史] $expected_前 = '2345B265'  # 刀2123 (2026-12-10): 态8 逗号 RHS 编组次序（左→地址→右）—— 修 git/builtin/rm.c; v1==v2
+# [自举历史] $expected_前 = 'E40F723E'  # 刀2124 (2026-12-10): 结构体返回 调用/三目 与 数组元素/成员链 支补 IR jmp —— 修 reftable/pq.c; v1==v2
+# [自举历史] $expected_前 = '9AE895C4'  # 刀2125 (2026-12-10): 态33 点号指针字段作下标基（载指针值）—— 修 reftable/refname.c; v1==v2
+# [自举历史] $expected_前 = '15AD2300'  # 刀2129: 条件宽度快照 【条记[]】快照优先（walker.c / http-push.c SAME，git DIFF 42→40）
+# [自举历史] $expected_前 = '3CF9B0E0'  # 刀2130: 成员写表达式基不再漏取址标志（run-command/range-diff SAME，git DIFF 40→38）
+# [自举历史] $expected_前 = '251C92E7'  # 刀2132: 态25 值消费按宽载值（fast-import/fetch/sparse-checkout SAME，git DIFF 38→35）
+# [自举历史] $expected_前 = '4485C1BF'  # 刀2133: 丢弃返回值的 sret 调用纳入整段捕获（merged.c −17→−3，零倒退）
+# [自举历史] $expected_前 = '8D7AD0C8'  # 刀2138: 结构体值变量 ← 同类型指针解引用 整块拷贝（存态42）
+# [自举历史] $expected_前 = 'C52CF58E'  # 刀2139: 捕获段内静默探测泄漏（~x/!x 探测期内捕深置0）—— avio.c/yadif_common.c 转 SAME, ffmpeg 711->713
+# [自举历史] $expected_前 = 'D07B8ACC'  # 刀2140: 值源位/值节点引用 优先 本节点解析期绑定（同名遮蔽）—— ffmpeg 713->732, git 395->396, difftool SAME
+# [自举历史] $expected_前 = 'E220CF94'  # 刀2141: IAT 导入重定位改为捕获期记缓冲位/回放期按码位登记 —— vf_bilateral.c 转 SAME, ffmpeg 732->733
+# [自举历史] $expected_前 = '23FDB55F'  # 刀2145: 载宽快照保留 1/2 字节符号性 + L1 绑定优先（af_astats 转 SAME）—— ffmpeg 733->734
+# [自举历史] $expected_前 = '7B0F361C'  # 刀2146: 浮点源赋值的扩32 排在 cvttsd2si 之后（hlsproto 转 SAME）—— ffmpeg 734->735
+# [自举历史] $expected_前 = 'E8E5546E'  # 刀2149: 成员数组基的一维下标用行宽（序七(基的基) 取宿主）—— ffmpeg 735->741（+6）
+$expected = '60FE4FC6'  # 刀2175/2175b/2176: 探测=捕获孤岛（内建填游标 + 外层捕获记账保存/恢复，修 tccpp 实参重复求值 + rel32 错位）+ 态37 静态源整块拷贝（cval = tokc）—— 13 套 SAME 1557，零倒退；前值 23946123  # knife2177/2177b/2177c: struct-array element block copy (state11 beats scalar index branch; variable-base no push/pop; flush imul before lea) - tcc 12 SAME, i386-asm SAME, 13 sets 1559  # knife2178/2178b: pointer-base struct-array element copy (legacy miscompile fixed, gcc gold standard); static base class 2/3 emission in state11 block copy  # knife2178/2178b: pointer-base struct-array element copy fixed in legacy (gcc gold standard); state11 block-copy static base classes 2/3  # knife2178c/2178d: pointer-base struct element copy - state 34/33 yields to state 11 block copy; value-ref source address via 值表偏  # knife2178e: state 32 (struct element stride write) also yields to state 11 block copy when 逆平>=8  # knife2182: state27 subscript base - defer inner pointer-element load until after the outer pop (mirror state13 free-deref exception)  # 2026-12-11 刀2185: 态22 成员写的内层指针载值推迟到 pop 之后 (vaf_spectrumsynth + git commit-graph SAME)  # 2026-12-11 刀2186: 态23 值引用源取地址 + 态11 class1 基指针登记期快照 (vf_paletteuse SAME)  # 2026-12-11 刀2187: 结构体三元(<=8B)分支取值 = 构值源址 + mov (openssl time.c SAME)  # 2026-12-11 刀2189: 写侧宽度快照不覆盖已登记读侧 (复合赋值同节点两用途) — vf_crop/vf_feedback/vf_pad/vf_stereo3d/vf_untile/vf_vflip SAME  # 刀2194 (2026-12-11): 态11 下标写「基是变量」按登记期 存基类 快照判定（VLA/块作用域同口径）; SAME 1577  # 刀2195 (2026-12-11): 浮目标整数源按 legacy 转浮长 快照选 32/64 位 cvtsi2sd; SAME 1579  # 刀2202e (2026-12-11): 静态数组成员读在浮点二元右操作数补 legacy 重算（p29 真错码）  # 刀2204 (2026-12-12): 浮点判据三处同源（节点浮性 加/减 · 指针加减不进浮门 · 态14 双精度成员载）; SAME 1592  # 刀2205 (2026-12-12): 态4 浮点成员载补素宽==8 守卫 (vf_hue/af_hdcd); SAME 1594  # 刀2207 (2026-12-12): 值引用短路支 1 字节档补 值表符/深成（int8_t 条件变量 movsx）; SAME 1594 中性  # 刀2208 (2026-12-12): 指针到数组 double 元素读（基=变量下标行）; vf_curves SAME, 13 套 1595  # 刀2210 (2026-12-12): 态11 浮点目标存的整数源宽度按 旧挂节（节长标||节点长性）; vf_lut3d 首差前移, 13 套 1595 中性  # 刀2211 (2026-12-12): 态13 下标基的单精度指针元素按基浮性落 movss+cvt; vf_huesaturation SAME, 13 套 1596  # 刀2213 (2026-12-12): 指向单精度的指针数组 2D 元素（legacy 内存单含指单；IR 态13 链根指单）; vf_colormap/lut3d/mix SAME, 13 套 1599  # 刀2215 (2026-12-12): 双精度三元分支补转只信 转浮长 快照（去 节浮标 守卫）; setpts SAME, 13 套 1600  # 刀2216 (2026-12-12): 码生成浮 二元判据与 例 节点_二元 同源（节浮标||表达式是否浮）+ 补转守卫同步; SAME 1606  # 刀2217 (2026-12-12): 8 字节整数提升排除浮点节点（表达式是否浮）; vf_amplify SAME, 13 套 1607  # 刀2219 (2026-12-12): 基址形态按使用节点记录（取值形用[]，lea vs mov）; src_movie SAME, 13 套 1608  # 刀2231 (2026-12-12): 节点浮性 补三元分支（三浮标）—— af_amix SAME, 13 套 1609  # 刀2243: 数组形参与指针到数组形参的元素宽按声明基类型（double 8 / short 2 / long long 8 / float 4）；colorspace DIFF->SAME  # 刀2244: 单精度形参元素宽 4（float* 原按双精度 8）+ 指向标量 float 的形参落 指单（读侧 movss+cvt）；13 �� 1610 零倒退，语料中性  # 刀2245: 赋值存储宽度按 按偏移查条目 的 指元素（同名遮蔽下 name-lookup 与 offset 属于两条）; vf_convolution SAME, 13 套 1611 零倒退  # 刀2246: 多级指针(指深>=2)解引用元素是指针，载型不得按浮点（float**/double** 的 *p 发 movsd 而 legacy 发整数 mov）; asrc_afirsrc/asrc_sinc SAME, 13 套 1613 零倒退  # 刀2247: 值引用的 2D+ 数组基址与 变量基 同源（元素总数×指元素，不按行宽）; avf_a3dscope SAME, 13 套 1614 零倒退  # 刀2252: 2 字节元素载的 movsxd 决策落 载扩记/载扩快 快照（legacy 真发点记录），回放只读快照; vf_vectorscope/vf_datascope SAME, 13 套 1616 零倒退  # 刀2254: 指针数组 指向构序 落表（L21678 指针声明主支）+ 序七 下标回查 + 条目生命周期；af_amerge SAME, 13 套 1617 零倒退  # 刀2255: 地址口径两形态（态3 成员 lea+载 快照 + 回放期 IR址要 地址链根 lea + IR源址口 构值源址）—— 13 套 SAME 1625，零倒退  # 刀2260: 静态结构体成员写的目标地址按 legacy 原语（静态额外偏=域偏 + 度一(静态位移)）—— bloom/line-log/log-tree DIFF->SAME，13 套 SAME 1628，零倒退  # 刀2262: 态25 登记补收局部结构体值基成员（内存地址 独占遍历的成员节点无载体）—— pack-bitmap/rerere/am/reftable-backend DIFF->SAME，13 套 SAME 1632，零倒退  # 刀2265: 成员/箭头基的二维行退化（数组元素作实参只给地址，与刀1945 变量基同源）—— asfdec_f DIFF->SAME，13 套 SAME 1633，零倒退  # 刀2266: 成员地址探测不得落字节（码生成浮 暂==15 探测静默 + 浮捕回放去前置链）；SAME 1633->1639  # 刀2267: 赋值表达式作下标基 = 基先于索引（态14）；git submodule.c DIFF->SAME，13 套 SAME 1640 零倒退  # 刀2270: __func__ 在自引用护栏里发当前函数名串（mux/graphparser UNIMPL->SAME，demux 转 DIFF）；SAME 1642，UNIMPL 1  # 刀2271: __se_ 语句表达式临时落进块变量范围（kwset IR-UNIMPL 清零）；SAME 1642，UNIMPL 0  # 刀2272: 态22 态1 箭头成员补元素载 + 赋值表达式作下标基的元素宽 (git kwset/unpack-trees SAME)  # 刀2273: 态11 免载只作用于直接基(抑下深) + 态14 指针字段取值载快照(指载) (remote/showcqt SAME)  # 刀2274: 数组[i].字段 读的类型兜底门 基构序<0 -> 域偏移<0 (read-cache/drawutils/concatdec SAME)  # 刀2277: 静态构值目标 态35 整块拷贝 (blame SAME)  # 刀2278: 态33 基址形态按 取值形用 快照 (sequencer/submodule--helper SAME)  # knife2281: 增量备忘重载不得被增减捕获吞掉（先撤销捕获再发射重载；ordsub2 运行 8/8、.o SAME）; git/lua/zlib 零倒退  # knife2282/2283: 结构体元素赋值整块拷贝（legacy 逆柒>8 + IR 态11 存序快照 / 态33 宽>8）+ 回放增减备忘语义（同语句第二次只重载）; git SAME 429 (+2), ffmpeg 852 (+1), 零倒退  # knife2286: (*pp)[i]（pp 为 T***）元素=指针 8B（登记 素13 + C132 宽伍 按 表达式指深>=2）; merged_test SAME，git 430/1; lua/zlib/ffmpeg 零倒退  # knife2287: 态10 成员写按右值 AST 节点 节长标+值引用宽<8 补 movsxd（packfile SAME，git 431/0，DIFF 归零）  # 刀2289: T (*p)[N] 成员解析/元素宽（typedef 标签体 + 主挂 + 态13 登记）  # 刀2290: 写目标基名回用解析期绑定（块内同名遮蔽不再污染数组写；af_adeclick 转 SAME）  # knife2291/2295: ptr-array member element width=8 (末凶一 && 字段是否指) + 免解快 snapshot for array-field member base; ffmpeg 863/41  # knife2293a: float-store replay skips the 32-bit cvtsi2sd when the source node already carries 节浮标 (registration-time float snapshot); ffmpeg 867/37 (+blurdetect/atempo/bm3d/deflicker), zero regressions  # knife2292a: state-33 pointer-field subscript store keeps the element floatness bit (3 + 终捌指?4:0) instead of 刀778's flat 3; deshake SAME, ffmpeg 868/36, zero regressions  # knife2294: two-level read of a one-dimensional pointer-array member (T *p[N]) - load the pointer element, stride and load width from the pointee (4/8), 1D-only and floating-pointee-only (excludes 2D rows and struct pointees); vf_geq/vf_fftfilt SAME, ffmpeg 870/34, zero regressions  # knife2297/2297b: a one-dimensional pointer-array member element is a pointer (8 bytes) for both reads and writes, regardless of the pointee type; state-11 store no longer lets 上薄 (pointee size) override 逆柒, nested-base read no longer lets it override 毛简一/计进; t25 == gcc (was SAME-but-wrong), ffmpeg 870/34 unchanged, zero regressions  # knife2298: sret declaration replay restores the legacy sret target (调构偏/调构态) before replaying the call, so a by-value struct return assigned to a variable writes directly into the target slot instead of materializing a discard temp; signature_lookup SAME, ffmpeg 871/33, zero regressions  # knife2299/2299b/2299c: sret calls place stack arguments after the hidden rcx shift (visible 3+ at [rsp+32+8*(k-3)]); legacy no longer rewrites them at the non-sret slots and drops the identity mov rax,rax; vf_signature SAME, ffmpeg 872/32, zero regressions  # knife2300: value-slot-level int-to-float width snapshot (值转浮长[]) - legacy decision point records 32/64, IR 态33/浮点实参/帧目标浮存/态22 read the snapshot instead of re-deriving from 值表宽>=8; f_drawgraph SAME (cvtsi2sd eax vs rax), vf_normalize first diff advances, ffmpeg 873/31, git 431/0, zero regressions  # knife2301+2302: ① 码生成浮 回退支在 码生成(数) 本次已置 节浮标（值已在 xmm0）时不再补 int→double（af_mcompand crossover SAME，ffmpeg 874/30）；② 多级指针变量下标元素强制 8 字节（char** → char*；libpng pngset/pngwutil SAME, libpng 18/0）；13 套实测真值 SAME 1674 / DIFF 38（libjpeg 5 为此前陈旧日志漏报、非本轮引入）、BOTH-FAIL 563、UNIMPL 0  # knife2303: 成员基二维行退化判据加 !字段是否指（指针数组字段的元素是指针值，不是数组行）—— libjpeg jctrans/jccoefct/jdcoefct DIFF->SAME，libjpeg 82/2；ffmpeg 874/30、git 431/0、libpng 18/0、lua 35/0、zlib 15/0 零倒退；13 套真值 SAME 1677 / DIFF 35（余 ffmpeg 30 / libjpeg 2 / tcc 2 / sqlite 1）  # knife2306: 实参压栈类别快照补 2/3 路（调实路印=类别+1），重跑遍先读快照再求值 —— af_crossfeed / vf_ssim360 DIFF->SAME，ffmpeg 876/28；13 套全扫零倒退，真值 SAME 1679 / DIFF 33（余 ffmpeg 28 / libjpeg 2 / tcc 2 / sqlite 1）  # knife2307: 成员数组字段多维下标逐层行宽（域行数[d]）—— vf_nnedi DIFF->SAME，ffmpeg 877/27；13 套全扫零倒退，真值 SAME 1680 / DIFF 32（余 ffmpeg 27 / libjpeg 2 / tcc 2 / sqlite 1）  # knife2308: call-argument push class is consumed per execution instance (调决重游 cursor over the 调决路 per-instance chain) instead of the node-keyed 调实路印 snapshot - duplicated statement emissions keep legacy's per-instance class (cold 路0 then warm 路1); 4xm.c DIFF->SAME, ffmpeg 878/26; 13 sets rescanned with zero regressions  # knife2309: state-33 (arrow/member-base subscript) store source extension is gated by the per-store-site 存扩 snapshot (legacy L40479: 需扩右 ? 扩刚 : 0) instead of the per-value-slot 值表扩 flag, which another use of the same variable (e.g. buf += size) sets to 1 - hdsenc.c DIFF->SAME (0x7533 extra movsxd), ffmpeg 879/25, all 13 sets rescanned with zero regressions  # knife2310: state-39 (<=8B struct copy) replay re-emits the source-address probe that legacy performs at the size-decision site (L39850, result discarded) before recomputing the target chain; 存探源 snapshot written by the legacy producer; demux.c DIFF->SAME (0x2504f), ffmpeg 880/24, all 13 sets rescanned with zero regressions  # knife2311: array-field + double member reads replay the legacy element-0 dead movsd (存浮死 snapshot from the L41549 producer); af_replaygain DIFF->SAME and vsrc_mandelbrot DIFF->SAME, ffmpeg 882/22, all 13 sets rescanned with zero regressions  # 刀2312: 成员/箭头 的基名按解析期绑定（C11 6.2.1p7）—— af_aiir / af_afftdn 转 SAME，13 套 1687/25/563，demux 零倒退  # 刀2313: 浮点上下文里的比较（bool→double）补发射 + 比较属性 + 操作数转换次序 —— vf_blend / asrc_anoisesrc 转 SAME，13 套 1689/23/563  # 刀2314: 态14 单精度字段载（浮性2/素宽4 → movss+cvtss2sd）—— vf_normalize 转 SAME，13 套 1690/22/563  # 刀2315: 嵌套成员链 double 字段死 movsd 重放（浮死链 快照）—— matroskadec 转 SAME，13 套 1691/21/563  # knife2316: sizeof(*name->field[...]) consumes the whole postfix chain (subscript groups + following member chain) - vf_colorconstancy RHS no longer reparsed as call(...)[b][p]  # knife2317: 2D pointer-array member + third subscript (pointer-slot load before the outer index scaling, pointee float read) - vf_colorconstancy SAME  # knife2317b: pointee scalar width for the third subscript of a 2D pointer-array member (float/int -> 4 via movss/4-byte, not the 8-byte 表达式内重)  # knife2317 final: 2D pointer-array + 3rd subscript read (pointer-slot load before outer scaling + pointee width/floatness), gated to value-context chains (链顶免解) so member-read/store address chains keep legacy shape  # knife2317: guard the index sub-emission of the nested-base branch so a member read inside the index cannot flip the chain-top address flag (jdmainct xbuffer[whichptr][ci])  # knife2318: pointer-variable chains must not inherit a stale 标拾 (outer subscript element load) + row/struct elements are addresses (no dead float load) in both local and static array bases - vf_colorspace/vf_colormatrix SAME, t66f legacy now 12  # knife2319: IR static float value-refs (值表型=9) read via movss+cvtss2sd instead of movsd (8-byte read); vf_vif DIFF->SAME  # 刀2320: 嵌套基装载支的浮性登记 = legacy 就地发射（指针到指针字段双下标 float 读；avf_showspectrum）  # 刀2321: 自增字节的归属（外层捕获跨度已含 ⟹ 不再就地重放）；浮点存/解引用存捕获内的后缀/前置 ++ 双发（af_arnndn）  # 刀2322: 三元扩32 按 legacy 就地决策（存扩 bit0/bit1 快照；回放不再重算 节点长性）—— avf_showfreqs  # 刀2323: 兜底重跑的块上下文（无主遍快照 ⟹ 放宽到函数级可见）—— avectorscope xfade  # 刀2324: 捕22 赋值跨度内的自增双写（捕赋值活）—— RHS 先于 LHS 的求值次序；floodfill  # 刀2325: 转型被省略时把目标类型标签随箭取重写下移（((T*)&X[i])->f = v 不再静默丢弃）—— vf_showvolume  # 刀2328: 取址模式（码生成免解引用）在 &数组[i] 支原样交还调用者 —— 嵌套取址不再被清零导致外层多发元素载  # 刀2329: 显式指针转型元素宽优先（调用基下标写 ()）：((u8*)call())[i]=v 按 1 字节而非 4 字节  # 刀2331: 态27 双精度成员载去 节浮标 守卫（判据=下标属[].浮性==1）—— (*queue)->time 等双解引用基成员读  # 刀2332: typedef 指针别名不继承基数组别名的数组数一（typedef T N[K]; typedef N *P; 的 P 为普通指针）—— libjpeg jmemmgr DIFF->SAME  # 刀2333: 态10 指针基成员写扩展判据补 !节无符号 && !表达式是否无符号（与 legacy 扩32 同源；jdatasrc (size_t)insize）  # 刀2333: 态10 指针基成员写扩展补 !节无符号 守卫（与 legacy 扩32 同源；jdatasrc (size_t)insize）  # 刀2334: 浮比转回落补 !表达式是否浮 守卫（与 legacy 浮点二元操作数转换同源；vf_owdenoise 0x65d1）  # 刀2335: 态27 基=增减 补内存地址外壳（tcc x86_64-gen DIFF->SAME）  # 刀2335: 态27 基=增减 补内存地址外壳 + 态22 探测 span 去重（tcc x86_64-gen DIFF->SAME，lua 4 文件零回归）  # 刀2336: 态26 宽8 支补浮死链 死 movsd（tccgen gen_cast 首差前移）  # 刀2337/2338: 大构值三元 sret 回放 + 全局声明元数据 变量末序（tccgen DIFF->SAME）  # 刀2337/2338: 大构值三元 sret 回放 + 全局声明元数据 变量末序（tccgen DIFF->SAME，真实不动点 v2==v3=D66079E3，seed 同步）  # 刀2339: 构值源址IR 置 IR源址口（大/小构值三元解引用源）；sbgdec DIFF->SAME  # 刀2340: 下标基变量解析期绑定（节绑 sentinel >=0 + 名字查询/索引码生成后重绑）；vf_uspp DIFF->SAME  # 刀2341/2342: 下标目标构值源取址口径快照 + arrow 回落支双精度字段写；avfiltergraph DIFF->SAME  # knife2343: nested-member assignment address probes (L39937/L39954 path#1 kept; L40002 probe#2) no longer emit code: silent + tanshen (same as knife2266), no capture/inner-block replay or probe-22 count; fixes legacy double evaluation of p->a[i++].x = v (t81b gcc 2/7 vs legacy 3/0); sqlite3 multiSelectByMerge  # knife2343: (a) nested-member assignment target probes L39937(probe#1) & L40002(probe#2) silent+tanshen (no capture/probe22 replay) -> legacy + IR evaluate p->a[i++].x = v once (gcc gold 2 7; t81b); (b) write-path 数组[i].字段 fallback gate 基构序<0 -> 域偏移一<0 (mirror read-path knife2274) -> p->pSrc->a[0].pSTab = pTab no longer silently dropped (sqlite3WindowRewrite); sqlite3.c DIFF->SAME, 13 sets 0 regressions, fixed point 62046A27  # knife2343d: state39 (<=8B nested-member struct copy) replay drops its first target-address chain (twin of probe#1 emission; probe#1 now silent per knife2343b) so IR matches legacy single target chain (curl cfilters/progress/speedcheck/url SAME again); fixed point 60FE4FC6
+# [自举历史] $expected_旧 = '64F950BD'  # (2026-12-06) knife2027: dshow/匿名内联体 fn-ptr/windows.h 常量；前端 48/48 (2026-12-06): 内建 <dshow.h> + 匿名内联体函数指针字段 + <windows.h> 文件常量；前端普查 48/48 (前端清零)；v1==v2
+# [自举历史] $expected_旧 = '3E5470E4'  # (2026-12-06) knife2026: 宏槽 32→64 / (const enum) 转型分支 / 文件级复合字面量 (2026-12-06): 宏形参/实参槽 32→64 + `/* 结构体 标签` 注释未闭合吞掉 (const enum T) 转型分支 + 文件作用域复合字面量静态化；前端普查 46/50；v1==v2
+# [自举历史] $expected_旧 = '042C3A33'  # (2026-12-06) knife2025b: select/择收 语句须紧跟左括 (前一名为 knife2025b 的 expected) (2026-12-06): 甲言 select/择收 语句须紧跟 `(` —— C 的 select 成员访问 不再被吞；前端普查 44/50；v1==v2
+# [自举历史] $expected_旧 = '87E821E4'  # (2026-12-06) knife2025b: select 语句 结构判据 (紧跟左括); f_select 改判环境. 本次 v1 = v2 = 042C3A33
+# [自举历史] $expected_旧 = '438E57A3'  # (2026-12-06) knife2024: 内建 dirent.h + FILE_ATTRIBUTE_REPARSE_POINT/IO_REPARSE_TAG_MOUNT_POINT. 本次 v1 = v2 = 87E821E4
+# [自举历史] $expected_旧 = 'DCB8183C'  # (2026-12-06) knife2023: 指令行跳过 串/字符 字面量感知 (ffmpeg ttmlenc.h 多行 URL 宏). 本次 v1 = v2 = 438E57A3
+# [自举历史] $expected_旧 = '6557FEA2'  # (2026-12-06) knife2021-2021c: sizeof(名[i].字段) 成员链 + 下标平衡括号 + (expr)[0] 链. 本次 v1 = v2 = DCB8183C
+# [自举历史] $expected_旧 = 'C3D74DD9'  # (2026-12-06) knife2017-2019e: _O_*/S_IS*/_w* 族 · sys/un.h+sys/socket.h+wincrypt.h · 长字面量拼接 · WinSock/Win32 名录. 本次 v1 = v2 = 6557FEA2
+# [自举历史] $expected_旧 = '91F84B75'  # (2026-12-06) knife2014-2016: sizeof 数组=总字节 / MSVC i64 后缀 / u_long+WinSock 白名单 / A9002 C 源放行. 本次 v1 = v2 = C3D74DD9
+# [自举历史] $expected_旧 = '7537FFC3'  # (2026-12-06) knife2011: 逗号续声明符 继承 函数指 typedef. 本次 v1 = v2 = 91F84B75
+# [自举历史] $expected_旧 = 'FF0C9A1A'  # (2026-12-06) knife2010: typedef 数组别名 传播 数组数一. 本次 v1 = v2 = 7537FFC3
+# [自举历史] $expected_旧 = '8469B41F'  # (2026-12-06) knife2009: 变量数组 文件级回退 码生成期生效 (净乙!=0). 本次 v1 = v2 = FF0C9A1A
+# [自举历史] $expected_旧 = '7FDD8092'  # (2026-12-06) knife2001-2006: 静态同名局部不复用 / 函体解 / _wpopen / 宏换行 / stdint 注入换行 / __thread. 本次 v1 = v2 = 8469B41F
+# [自举历史] $expected_旧 = '5724E446'  # (2026-12-06) knife1994-2000: 编译器 崩溃族 根治 (多级 child 链界检 / 先界检后查表 / NULL 预定义 / 缺源赋值占位 / 表分 64B 红区; ffmpeg tee·vf_datascope·vf_weave rc=0). 本次 v1 = v2 = 7FDD8092
 # [P0-Opt] 2026-11-08：发布构建 `-Opt` —— 每代走三段链（-S → opt_zh → asm_zh），开发链默认不动。
 #   实测：code 15,889,708 -> 14,460,471（-8.995%）；两代收敛 12895A81；
 #   优化产物编主源仍与未优化链逐字节一致（语义不变）。
 #   代价：每代多 opt_zh（2026-11-10 根治后 全通道 12s；原 376-534s ⟹ 块间 O(n²) 已除）+ 汇编（4.4s），发布构建用；开发保持直编。
 #   降幅：全通道 code 12,092,952 -> 10,949,850（-9.453%）；窥孔-only（-Opt 默认）仍 -8.135% 左右。
-$optExpected = '1A74BDC4'  # 刀三百六十五（三元扩32）后重钉；前值 02C8514C
-$optFullExpected = '3E174FA1'  # 刀三百六十五（三元扩32）后重钉；前值 51A18D3F
+$optExpected = '3AC114E5'  # 刀2053 重钉（B 批后）；刀2052: peep-only -S 链收敛（前值 1A74BDC4）  # 刀三百六十五（三元扩32）后重钉；前值 02C8514C
+$optFullExpected = 'D0CF4CDC'  # 刀2053 重钉（B 批后）；刀2052: -S 文本与机器码同源后（汇发 补 静默发 门控），前值 3E174FA1  # 刀三百六十五（三元扩32）后重钉；前值 51A18D3F
 # [自举历史] $expected_前 = '63E80D04'  # ORD-138/89 五刀（桩就地发射）
 # [自举历史] $expected_前 = '49FD9D1C'  # 2026-11-07
 # [自举历史] $expected_前 = '49FD9D1C'  # 2026-11-07
