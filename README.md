@@ -1,4 +1,4 @@
-# 启元 · 甲言
+﻿# 启元 · 甲言
 
 > **English?** → [`README.en.md`](README.en.md) — 99% English, written for non-Chinese readers and AI agents.
 
@@ -61,8 +61,8 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 >
 > | 项 | 值 |
 > |:--|:--|
-> | 生成时间 | **2026-12-15 04:19** |
-> | HEAD | `bf15cf55`（分支 `publish`） |
+> | 生成时间 | **2026-12-17 10:05** |
+> | HEAD | `de5bce48`（分支 `publish`） |
 > | 自举不动点 | **`60FE4FC6`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
 > | 主源 | **48638 行**（`srclib_jiayan/qcc_zh.jy`） |
 > | 特性锚 | **1745 条目**（闸内 `CORE_FEAT`，实际跑的数）· `feat_zh_*.c` **1495 文件** |
