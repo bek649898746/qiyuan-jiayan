@@ -1,8 +1,26 @@
 # 种子二进制（入库说明）
 
-\qcc_zh_seed.exe\ 是 \.gitignore\ 里 \*.exe\ 的**唯一例外**（2026-10-23 强制入库）：
-审计常在干净检出上跑判据，而种子不入库时只能拿到旧二进制 → 判据结果与 HEAD 源码不对应
-（表现为 union 维度 A9001/HANG、自举哈希对不上）。
+仓库随带**两个种子**：`qcc_zh_seed.exe`（Windows x64 / PE）与 `qcc_zh_seed_elf`（Linux x86-64 / ELF）。
+两者由同一份 `srclib_jiayan/qcc_zh.jy` 编译而来，对应不动点 **7EDCCAC9**。
 
-- 当前种子 = 不动点 **4BDB13D2**
-- SHA256 BDB13D2CA4AD39A59DFC1DC031C1F7A09A88FAF8A284E0DD916C1A68A1EC52B- 更新纪律：\uild_zh.ps1\ 收敛后复制 \qcc_zh_v2.exe → qcc_zh_seed.exe\，并同步本文件与 \\。
+## 为什么种子要入库
+
+审计常在干净检出上跑判据；种子不入库时只能拿到旧二进制 → 判据结果与 HEAD 源码不对应
+（表现为 union 维度 A9001/HANG、自举哈希对不上）。故 `qcc_zh_seed.exe` 是 `.gitignore` 里 `*.exe` 的**唯一例外**（2026-10-23 强制入库）；
+`qcc_zh_seed_elf` 无扩展名，不被 `*.exe` 规则匹配。
+
+## 两个种子
+
+| 文件 | 平台 | 用法 |
+|:--|:--|:--|
+| `qcc_zh_seed.exe` | Windows x64（PE） | `.\qcc_zh_seed.exe 源.c -o 输出.exe` |
+| **`qcc_zh_seed_elf`** | **Linux x86-64（ELF）** | `./qcc_zh_seed_elf 源.c -o 输出` |
+
+`qcc_zh_seed_elf` 是 **POSIX 用户 clone 下来就能跑**的种子（2026-12-17 入库）：默认目标就是 ELF，**不需要先有 Windows**。
+两个种子都不依赖 gcc。
+
+## 更新纪律
+
+1. `scripts/build_zh.ps1` 收敛后，把 `qcc_zh_v2.exe` 复制为 `qcc_zh_seed.exe`；
+2. **ELF 种子**：`qcc_zh_v2.exe srclib_jiayan\qcc_zh.jy -o qcc_zh_seed_elf --target=elf`；
+3. 同步本文件与 `scripts/build_zh.ps1` 的 `$expected`。
