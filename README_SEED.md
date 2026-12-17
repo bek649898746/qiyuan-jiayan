@@ -1,7 +1,8 @@
 # 种子二进制（入库说明）
 
 仓库随带**两个种子**：`qcc_zh_seed.exe`（Windows x64 / PE）与 `qcc_zh_seed_elf`（Linux x86-64 / ELF）。
-两者由同一份 `srclib_jiayan/qcc_zh.jy` 编译而来，对应不动点 **7EDCCAC9**。
+两者由同一份 `srclib_jiayan/qcc_zh.jy` 编译而来。Windows 种子 = 本版不动点 **`60FE4FC6`**（SHA256 前 8 位，与 `scripts/build_zh.ps1` 的 `$expected` 一致）；
+ELF 种子 = **`EC26A51B`**（ELF 链自己的不动点 —— 两条链的目标格式与 ABI 不同，不动点互不相同是正常的）。
 
 ## 为什么种子要入库
 
