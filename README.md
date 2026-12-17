@@ -44,7 +44,7 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 | 你可能想知道 | 答案 |
 |:--|:--|
 | **要装什么？** | **什么都不用装**。clone 下来直接跑种子：Windows 用 `qcc_zh_seed.exe`（PE），**Linux 用 `qcc_zh_seed_elf`（ELF x86-64）** —— 不需要 gcc，不需要 Python |
-| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 1737 / DIFF 0** —— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 15/24 · sqlite 1/2 · redis 28/102 · PostgreSQL 69/104 · curl 116/133 · CPython 3/127 · OpenSSL 12/65 · FFmpeg 907/1107 · Git 433/450。明细与口径见 [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
+| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 1737 / DIFF 0** —— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 15/24 · sqlite 1/2 · redis 28/102 · PostgreSQL 69/104 · curl 116/133 · CPython 3/127 · OpenSSL 12/65 · FFmpeg 907/1107 · Git 433/450。明细与口径见 [语料验收](manual/语料验收.md) · [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
 | **怎么证明它没编错？** | **自举不动点**：用它编自己 → 产物再编一次 → 两次 SHA256 必须相等。你可以自己跑，不必信我们 |
 
 **下一步** → [为什么用它](README_WHY.md) · [**为 AI 设计**](README_AI.md) · [仓库导航（哪个目录干什么）](manual/仓库导航.md) · [快速上手](manual/快速上手.md)
