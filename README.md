@@ -61,8 +61,8 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 >
 > | 项 | 值 |
 > |:--|:--|
-> | 生成时间 | **2026-12-19 06:07** |
-> | HEAD | `ea80b89b`（分支 `publish`） |
+> | 生成时间 | **2026-12-19 06:15** |
+> | HEAD | `d8e25913`（分支 `publish`） |
 > | 自举不动点 | **`8619B8CF`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
 > | 主源 | **54545 行**（`srclib_jiayan/qcc_zh.jy`） |
 > | 特性锚 | **1745 条目**（闸内 `CORE_FEAT`，实际跑的数）· `feat_zh_*.c` **1495 文件** |
