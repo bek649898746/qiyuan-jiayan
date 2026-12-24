@@ -40,7 +40,12 @@ FAST_TESTS = [
     'qcc/regress_struct_ptr_arrow.c', 'qcc/regress_fnptr_call.c', 'qcc/arg5.c',
     'qcc/regress_strlen.c', 'qcc/regress_multi_dim_arr.c', 'qcc/regress_static_structarr_init.c',
     'qcc/regress_volatile.c', 'qcc/regress_enum.c', 'qcc/regress_preproc_ifdef.c',
+    'qcc/regress_preproc_endif_comment.c', 'qcc/regress_preproc_if_paren.c',
+    'qcc/regress_preproc_elifdef.c', 'qcc/regress_typedef_same_tag_field.c',
+    'qcc/regress_unsigned_float_conv.c', 'qcc/regress_struct_copy_tail.c',
+    'qcc/regress_implicit_float_to_uint.c',
     'qcc/regress_fn_macro_nest.c', 'qcc/regress_compound_scalar.c', 'qcc/regress_utf8_bom.c',
+    'qcc/regress_comma_cast_signext.c', 'qcc/regress_short_ptr_store.c',
     'behavior/b_printf.c', 'behavior/b_struct.c',
 ]
 

@@ -18,6 +18,7 @@
   python scripts\\check_ir_bootstrap.py                 # 快速
   python scripts\\check_ir_bootstrap.py --full --out {SCRATCH}
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import os
@@ -36,7 +37,7 @@ def sha8(p):
 
 def compile_ir(cc, out, timeout=1800):
     env = dict(os.environ)
-    env["QCC_CODEGEN"] = "ir"
+    env[_QCGEN] = "ir"
     t0 = time.time()
     r = subprocess.run([cc, SRC, "-o", out], capture_output=True, env=env, cwd=ROOT, timeout=timeout)
     dt = time.time() - t0
@@ -59,7 +60,7 @@ def smoke(cc, out):
         f.write('#include <stdio.h>\nint main(void){ printf("IRBOOT-OK\\n"); return 0; }\n')
     exe = os.path.join(d, "hello.exe")
     env = dict(os.environ)
-    env["QCC_CODEGEN"] = "ir"
+    env[_QCGEN] = "ir"
     r = subprocess.run([cc, c, "-o", exe], capture_output=True, env=env, cwd=ROOT, timeout=300)
     if r.returncode != 0:
         return False, "compile rc=%d" % r.returncode
@@ -86,7 +87,7 @@ def minimal(cc, out):
     d = out
     os.makedirs(d, exist_ok=True)
     env = dict(os.environ)
-    env["QCC_CODEGEN"] = "ir"
+    env[_QCGEN] = "ir"
     rows, ok = [], True
     for name, src in MINIMAL_CASES:
         c = os.path.join(d, "min_%s.c" % name)
@@ -140,7 +141,7 @@ def main():
             o2 = os.path.join(a.out, "ir_boot_v2.o")
             o3 = os.path.join(a.out, "ir_boot_v3.o")
             env = dict(os.environ)
-            env["QCC_CODEGEN"] = "ir"
+            env[_QCGEN] = "ir"
             for cc, o in ((v2, o2), (v3, o3)):
                 subprocess.run([cc, SRC, "-c", "-o", o], capture_output=True, env=env, cwd=ROOT, timeout=1800)
             if os.path.exists(o2) and os.path.exists(o3):
@@ -170,7 +171,7 @@ def main():
             print("== ir_v1 不存在 => 判红（b18 未验证；先跑 --full 生成）==")
             bad.append("ir_v1 缺失：b18（IR 编出的编译器能否工作）未验证 —— 拒绝 SKIP 当 PASS")
         else:
-            print("== 最小输入矩阵（QCC_CODEGEN=ir 编最小 TU）==")
+            print("== 最小输入矩阵（_QCGEN=ir 编最小 TU）==")
             ok, rows = minimal(v1, a.out)
             for name, rc, crashed in rows:
                 print("  %-14s rc=%-12d %s" % (name, rc, "**异常终止**" if crashed else "OK"))

@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 """check_ir_forms —— IR 形态族判据（一形态一最小探针；一族一条判据）。
 
-判据（每族）：同一份探针分别以 **legacy** 与 **QCC_CODEGEN=ir** 编 `-c`：
+判据（每族）：同一份探针分别以 **legacy** 与 **_QCGEN=ir** 编 `-c`：
   ① 两边 rc 都必须 0；
   ② 两边产物 sha256 **逐字节相同**；
   ③ 若 IR 侧失败，stderr **必须**含 `IR-BACKEND-UNIMPL`（响亮拒收）或 `[IR-REG]`（显式登记）
@@ -13,6 +13,7 @@
   python scripts/check_ir_forms.py [--cc qcc_zh_v2.exe] [--only member,ptradd]
 退出码: 0 = 全族通过；1 = 有族不达；2 = 环境未就绪
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import io
@@ -70,9 +71,9 @@ def sha(p):
 def build(cc, src, out, ir, work):
     env = dict(os.environ)
     env['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
-    env.pop('QCC_CODEGEN', None)
+    env.pop(_QCGEN, None)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     r = subprocess.run([cc, src, '-c', '-o', out], cwd=work, capture_output=True, env=env)
     msg = (r.stdout or b'').decode('utf-8', 'replace') + (r.stderr or b'').decode('utf-8', 'replace')
     return r.returncode, msg

@@ -1,3 +1,7 @@
+#define NO_MBSUPPORT 1
+#include "regex.h"
+#include "regex_internal.h"
+/* 上两行依赖可选语料头（git compat/regex）；强制预包含段内的缺失 #include 由预处理器按可选依赖跳过 */
 /* qcc compat 预置头: 补 <errno.h> 系统头被跳过后的 errno 声明 + E* 常量
  * 值取 MinGW / MSVCRT 标准 errno (与 git Windows 构建一致)
  * fix 2026-08-14: errno 改 extern 声明 (多 .o 链接时由 jyld 提供唯一定义, 原 int errno; 每 .o 各一份 → duplicate symbol)
@@ -1095,7 +1099,7 @@ static int EVP_EncodeBlock(unsigned char *t, const unsigned char *f, int n) { (v
 static void *EVP_md5(void) { return 0; }
 static unsigned char *HMAC(const void *evp, const void *key, int keylen, const unsigned char *data, int datalen, unsigned char *md, unsigned int *mdlen) { (void)evp; (void)key; (void)keylen; (void)data; (void)datalen; (void)mdlen; if (md) md[0] = 0; return md; }  /* A94 (2026-09-14): OpenSSL HMAC 桩 (git imap-send.c CRAM-MD5 L860) */
 /* A96 (2026-09-14): git `compat/sha1-chunked` 桩 —— `hash-ll.h` L72-76 的 `#define git_SHA1_Update git_SHA1_Update_Chunked` 在 `#ifdef SHA1_MAX_BLOCK_SIZE` 内, 而 甲言 的 `#define` 激活是**文本级**(不判 `#ifdef`) ⟹ 宏 被激活 但 其 声明 (`compat/sha1-chunked.h`, 同 在 `#ifdef` 内) 未 引入 ⟹ `object-file.c` 报 A1001「未声明 `git_SHA1_Update_Chunked`」. (根因 已 记 台账: 「副组() 文本级 #define 激活不看 #ifdef」) */
-static int git_SHA1_Update_Chunked(void *c, const void *data, unsigned long len) { (void)c; (void)data; (void)len; return 0; }
+int git_SHA1_Update_Chunked();
 /* A100 (2026-09-14): git 自身 的 **缺声明调用** —— `diff.c` L7000 调用 `diffcore_break` (定义在 `diffcore-break.c` L128) 但 **全仓库 无 任何 声明** (gcc 走 C99 隐式声明 容忍; 甲言 拒绝). 按 prelude 的「缺什么补什么」补 声明. */
 void diffcore_break(void *r, int break_score);
 void diffcore_fix_diff_index(void);  /* A101 (2026-09-14): 同 上 (diff.c L6593) */
@@ -1199,16 +1203,17 @@ void order_objects();                                 /* 同上: diffcore-order.
 
 
 
-#define pthread_setspecific(a,b) 0
-#define pthread_getspecific(a) 0
-#define pthread_create(a,b,c,d) 0
+/* T5 (2026-12-19): 移除「假返回 0」宏 —— 真 pthread 实现 在 qcc_rt.c (CreateThread/CRITICAL_SECTION/TLS), 原型 在 内建 <pthread.h> */
+int pthread_setspecific(unsigned int k, const void *v);
+void *pthread_getspecific(unsigned int k);
+int pthread_create(unsigned long long *t, const void *attr, void *(*start)(void *), void *arg);
 unsigned long long _beginthreadex(void *a1, unsigned int a2, void *a3, void *a4, unsigned int a5, unsigned int *a6); /* C18a (2026-09-17): 真原型 (原 stub: 常量型宏) — MSVCRT 线程创建 stub: 失败 */
-#define pthread_join(a,b) 0
-#define pthread_self() 0
-#define pthread_equal(a,b) ((a)==(b))
-#define pthread_exit(a) 0
-#define pthread_sigmask(a,b,c) 0
-#define pthread_setcancelstate(a,b) 0
+int pthread_join(unsigned long long t, void **retval);
+unsigned long long pthread_self(void);
+int pthread_equal(unsigned long long a, unsigned long long b);
+void pthread_exit(void *retval);
+int pthread_sigmask(int how, const void *set, void *old);
+int pthread_setcancelstate(int s, int *old);
 
 /* POSIX 函数 stub (Windows 无 unistd.h) — static 使每 .o 本地, 无重复 (fix 2026-08-14: geteuid undefined symbol) */
 /* fix 2026-08-18: geteuid 必须返 0 (与 msvcrt _stat 的 st_uid=0 匹配)。
@@ -1233,8 +1238,9 @@ static inline char *git_find_last_dir_sep(const char *path) { return strrchr(pat
 #define find_last_dir_sep git_find_last_dir_sep
 #endif  /* 同上 */
 #define sigfillset(a) 0  /* POSIX 信号集 stub */
-#define sigemptyset(a) 0
-#define sigaction(a,b,c) 0
+/* R7 (2026-12-17): 移除 与 内建 <signal.h> 原型 冲突 的 函数宏; 声明 由 内建 <signal.h> 提供 */
+struct sigaction;
+int sigaction(int, struct sigaction *, struct sigaction *); /* R6: 原 函数式 宏 sigaction(a,b,c) 把 compat/mingw.c 的定义 `int sigaction(...)` 展开成 `int 0` */
 #define F_GETFD 1
 #define F_SETFD 2
 #define FD_CLOEXEC 1
@@ -1257,7 +1263,8 @@ struct passwd { char *pw_name; char *pw_gecos; char *pw_dir; unsigned int pw_uid
 #ifndef __MINGW32__  /* C2 (2026-09-16): __MINGW32__ 下 由 compat/mingw.h 的 static inline 提供 */
 #define getpwnam(a) ((struct passwd*)0)  /* POSIX getpwnam stub */
 #endif
-#define getpwuid(a) ((struct passwd*)0)  /* POSIX getpwuid stub */
+struct passwd;
+struct passwd *getpwuid(int); /* R6: 原型 — mingw.c 定义实体 */
 #define LOG_PID 0x01  /* A86 (2026-09-14): syslog 选项 (git daemon.c L1409) */
 #define LOG_DAEMON (3 << 3)  /* A86: syslog facility (git daemon.c L1409) */
 static void openlog(const char *ident, int option, int facility) { (void)ident; (void)option; (void)facility; }  /* A86: POSIX openlog 桩 (git daemon.c L1409) */
@@ -1280,7 +1287,7 @@ static int getpeername(int s, struct sockaddr *addr, int *len) { (void)s; (void)
 static int execlp(void *a, void *b, void *c) { (void)a; (void)b; (void)c; return -1; } /* builtin/help.c POSIX 变参 exec (fix 2026-08-15: execlp undefined) */
 static int __builtin_ctzll(unsigned long long x) { int n = 0; while (x && !(x & 1)) { n++; x >>= 1; } return n; } /* GCC builtin (fix 2026-08-15: __builtin_ctzll undefined) */
 #define __builtin_expect(exp, c) (exp)  /* GCC 分支预测内置 (fix 2026-08-15: __builtin_expect undefined) */
-static int proc_type_GetCurrentConsoleFontEx;  /* qcc ## 长标识符合成截断, 补符号满足链接 (fix 2026-08-15: proc_type_GetCurrentConsoleFont undefined) */
+/* R7 (2026-12-17): 移除过期占位 — 与 lazyload.h DECLARE_PROC_ADDR 的 typedef 同名冲突, 使 GetCurrentConsoleFontEx 被当作变量 */  /* qcc ## 长标识符合成截断, 补符号满足链接 (fix 2026-08-15: proc_type_GetCurrentConsoleFont undefined) */
 /* C66 (2026-09-17 第 66 站): 原 `#define regex_t void*` 与 `#define regmatch_t int` 两行**对象宏已删除**。
    它们是**文本替换**, 会同时破坏两侧:
      ① git 自带 compat/regex/regex.h L433 `typedef struct re_pattern_buffer regex_t;` /
@@ -1332,7 +1339,7 @@ static int PATTERNS(const char *a, const char *b, const char *c) { qcc_stub_drv.
 #define assert(x) ((void)0)
 
 /* regex 命名映射 — regex.c 定义 git_regexec/git_regcomp/git_regfree, 但 git-compat-util.h regexec_buf 直接调 regexec (fix 2026-08-14: regexec undefined) */
-typedef int regex_t; /* regex_t 不透明类型近似 — static regex_t *stamp 声明需要 (fix 2026-08-15: stamp undefined) */
+/* typedef int regex_t; guarded by regex.h */
 #define regexec git_regexec
 #define regfree git_regfree
 #define regcomp git_regcomp
@@ -1597,6 +1604,9 @@ struct stat {   /* MSVCRT/MinGW 布局 (与 gcc -D_FILE_OFFSET_BITS=64 一致, s
     time_t st_mtime;          /* @40 (8) */
 
     time_t st_ctime;          /* @48 (8) */
+    struct timespec st_atim;  /* R6: mingw.c 直用 st_atim (真实构建 __MINGW32__ 时 struct stat=m Mingw_stat); 兼容 both */
+    struct timespec st_mtim;
+    struct timespec st_ctim;
 
 };
 #endif  /* C7e-final: __MINGW32__ 分支 结束 */
@@ -1877,10 +1887,7 @@ struct itimerval { struct timeval it_interval; struct timeval it_value; };
    原 prelude 缺 → A1001 未声明函数, 打死 git 全部 .c。Windows 无该系统调用, 用 msvcrt 的 time() 近似
    (秒级精度; git_time 只用 tv_sec, tv_usec 置 0 可接受)。 */
 extern long time(long *);
-static int gettimeofday(struct timeval *tv, void *tz) {
-    if (tv) { tv->tv_sec = time(0); tv->tv_usec = 0; }
-    return 0;
-}
+int gettimeofday(struct timeval *tv, void *tz); /* R6: 原型 — mingw.c 定义实体, 原 static 体 撞 A6109 */
 struct timezone { int tz_minuteswest; int tz_dsttime; };
 #define _alloca(n) malloc(n) /* msvcrt has no _alloca export; headless.c GUI stack buffer -> heap (fix 2026-08-17) */
 
@@ -1954,12 +1961,12 @@ int setvbuf(void *a1, char *a2, int a3, unsigned long long a4); /* C18a (2026-09
 typedef void (*qcc_sighandler_t)(int);
 qcc_sighandler_t signal(int sig, qcc_sighandler_t handler);  /* C7: mingw.c L2394 `#undef signal` 后 调用真 POSIX signal (sysv_signal 的 default 分支), 原 stub 宏被 undef 后一无所有; msvcrt 有真符号 */
 #define SA_RESTART 0 /* sigaction 标志 (fix 2026-08-15: SA_RESTART undefined) */
-#define sigemptyset(x) ((void)0) /* compat/mingw.h 映射 (fix 2026-08-15: sigemptyset undefined) */
+/* R7 (2026-12-17): 移除 与 内建 <signal.h> 原型 冲突 的 函数宏; 声明 由 内建 <signal.h> 提供 */
 #ifndef __MINGW32__  /* C2 (2026-09-16): __MINGW32__ 下 由 compat/mingw.h 的 static inline 提供 */
-#define sigaddset(set, signum) ((void)0) /* compat/mingw.h 映射 (fix 2026-08-15: sigaddset undefined) */
+/* R7 (2026-12-17): 移除 与 内建 <signal.h> 原型 冲突 的 函数宏; 声明 由 内建 <signal.h> 提供 */
 #endif
 #ifndef __MINGW32__  /* C2 (2026-09-16): __MINGW32__ 下 由 compat/mingw.h 的 static inline 提供 */
-#define sigprocmask(how, set, oldset) ((void)0) /* compat/mingw.h 映射 (fix 2026-08-15: sigprocmask undefined) */
+/* R7 (2026-12-17): 移除 与 内建 <signal.h> 原型 冲突 的 函数宏; 声明 由 内建 <signal.h> 提供 */
 #endif
 #define LC_ALL 0      /* <locale.h> 常量 (fix 2026-08-15: LC_CTYPE undefined) */
 #define LC_COLLATE 1
@@ -2086,11 +2093,14 @@ struct sockaddr_storage { short ss_family; char ss_pad[126]; };  /* A83: POSIX �
 struct in6_addr { unsigned char s6_addr[16]; };  /* A84 (2026-09-14): POSIX IPv6 地址 stub (git daemon.c `大小(struct in6_addr)`) */
 struct sockaddr_in6 { short sin6_family; unsigned short sin6_port; unsigned int sin6_flowinfo; struct in6_addr sin6_addr; unsigned int sin6_scope_id; };  /* A84: POSIX IPv6 套接字地址 stub (git daemon.c addrcmp) */
 static char *inet_ntop(int af, const void *src, char *dst, unsigned int size) { (void)af; (void)src; (void)size; if (dst) dst[0] = 0; return dst; }  /* A84: POSIX 地址→文本 桩 (git daemon.c L676/703/888) */
-static int pipe(int *fd) { (void)fd; return -1; }  /* A84: POSIX pipe 桩 (git run-command.c L675/689/703; dup2/fcntl 已有) */
-static int waitpid(int pid, int *status, int options) { (void)pid; if (status) *status = 0; (void)options; return -1; }  /* A83: POSIX waitpid 桩 (git run-command.c L73/548/1876; WNOHANG/WIFEXITED/WEXITSTATUS 已有) */
+int pipe(int *fd); /* R6: 仅原型 — compat/mingw.c 定义 pipe() 实体, 原 static 桩 撞 A6109 重复定义 */
+int waitpid(int, int *, int); /* R6: 原型 — mingw.c 定义实体 */
 struct addrinfo { int ai_flags; int ai_family; int ai_socktype; int ai_protocol; int ai_addrlen; struct sockaddr *ai_addr; char *ai_canonname; struct addrinfo *ai_next; };  /* A82: POSIX getaddrinfo 类型 stub — 原 未定义 ⇒ `struct addrinfo hints;` 声明 被静默跳过 ⇒ `大小(hints)` 报「未声明标识符」(git daemon.c L664/968) */
 struct pollfd { int fd; short events; short revents; };  /* A82: POSIX poll 类型 stub — 原 未定义 ⇒ `struct pollfd *pfd;` 未注册 ⇒ io_pump.pfd 成员访问 报 A9001 (git run-command.c L1295) */
+#ifndef _QCC_SIGACTION_DEFINED
+#define _QCC_SIGACTION_DEFINED
 struct sigaction { void *sa_handler; unsigned long sa_mask; int sa_flags; };  /* A82: POSIX 信号动作 类型 stub — 原 只有 函数式宏 sigaction(a,b,c) (不影响 `struct sigaction sa;` 解析) ⇒ 类型 未定义 (git progress.c L71) */
+#endif
 static int sun_path;  /* qcc sizeof(((sockaddr_un*)0)->sun_path) 兜底 (fix 2026-08-15: trace2 sun_path undefined) */
 typedef int fd_set;  /* select fd_set 简化类型 (fix 2026-08-15: fd_set undefined) */
 #define FD_SETSIZE 64  /* select 最大 fd 数 (fix 2026-08-15: FD_SETSIZE undefined) */
@@ -2569,3 +2579,57 @@ static inline int __qcc_builtin_clz(unsigned int x) {
    nedmalloc.c L940 用的是 GCC 形态, 甲言不支持 ⟹ 需编译器新增「表达式形态栈分配」。
    此处桩只为让 -c 编译跑完, **运行期语义不保证**。 */
 long alloca();
+
+/* R6: compat/win32/path-utils.h 原型 (git-compat-util.h 仅在 __MINGW32__ 下 include; scan 未定义) */
+int win32_has_dos_drive_prefix(const char *path);
+int win32_skip_dos_drive_prefix(char **path);
+int win32_offset_1st_component(const char *path);
+int is_valid_win32_path(const char *path, int allow_literal_nul);
+
+/* R6: compat/winansi.h 原型 */
+void *winansi_get_osfhandle(int fd);
+void winansi_init(void);
+
+/* R6: regex_internal.c static 函数原型 (standalone regexec/regcomp include fragments; 真实构建由 regex.c amalgam 同 TU 提供) */
+static re_dfastate_t * re_acquire_state(reg_errcode_t *err, const re_dfa_t *dfa, const re_node_set *nodes);
+static re_dfastate_t * re_acquire_state_context(reg_errcode_t *err, const re_dfa_t *dfa, const re_node_set *nodes, unsigned int context);
+static reg_errcode_t re_node_set_add_intersect(re_node_set *dest, const re_node_set *src1, const re_node_set *src2);
+static reg_errcode_t re_node_set_alloc(re_node_set *set, int size);
+static reg_errcode_t re_node_set_init_1(re_node_set *set, int elem);
+static reg_errcode_t re_node_set_init_copy(re_node_set *dest, const re_node_set *src);
+static reg_errcode_t re_node_set_init_union(re_node_set *dest, const re_node_set *src1, const re_node_set *src2);
+static int re_node_set_insert(re_node_set *set, int elem);
+static reg_errcode_t re_node_set_merge(re_node_set *dest, const re_node_set *src);
+static reg_errcode_t re_string_allocate(re_string_t *pstr, const char *str, int len, int init_len, RE_TRANSLATE_TYPE trans, int icase, const re_dfa_t *dfa);
+static void re_string_destruct(re_string_t *pstr);
+static reg_errcode_t re_string_reconstruct(re_string_t *pstr, int idx, int eflags);
+static void free_state(re_dfastate_t *state);
+static int re_dfa_add_node(re_dfa_t *dfa, re_token_t token);
+static reg_errcode_t re_node_set_init_2(re_node_set *set, int elem1, int elem2);
+static int re_node_set_insert_last(re_node_set *set, int elem);
+static reg_errcode_t re_string_construct(re_string_t *pstr, const char *str, int len, RE_TRANSLATE_TYPE trans, int icase, const re_dfa_t *dfa);
+/* R6: compat/mingw.h 类型 */
+typedef void (*sig_handler_t)(int);
+/* R6: syslog 级别常量 (compat/win32/syslog.h 未 include 时兜底) */
+#ifndef LOG_EMERG
+#define LOG_EMERG 0
+#define LOG_ALERT 1
+#define LOG_CRIT 2
+#define LOG_ERR 3
+#define LOG_WARNING 4
+#define LOG_NOTICE 5
+#define LOG_INFO 6
+#define LOG_DEBUG 7
+#endif
+#ifndef LOG_USER
+#define LOG_USER (1 << 3)
+#endif
+
+static int re_node_set_contains(const re_node_set *set, int elem);
+
+static unsigned char re_string_peek_byte_case(const re_string_t *pstr, int idx);
+static void re_node_set_remove_at(re_node_set *set, int idx);
+int main(int, char **); /* R6: compat/mingw.c wmain 调 main (真实构建 -municode 交错 TU) */
+
+static unsigned char re_string_fetch_byte_case(re_string_t *pstr);
+#endif /* C66/prelude-balance: 关闭 L1222 #if !defined(__MINGW32__) && !defined(_MSC_VER)（原缺失 → 条件栈未闭合 A6116） */

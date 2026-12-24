@@ -19,7 +19,7 @@
 
 ## ① `build_reproducible` — 可复现构建
 
-**状态**：**Met**
+**状态**：**Unmet**（2026-12-20 G0.7 降级重写；此前误填 Met；根因：2026-11-02 隔离验收 `scripts/check_reproducibility.py` 自证干净 clone 后因内嵌文件 CRLF 失配，不动点 888F3C97 != C0367707；现行仅同机同种子 `v1==v2==EB547F3B`，不宣称 clone 即同字节）
 
 **理由（直接粘贴）：**
 

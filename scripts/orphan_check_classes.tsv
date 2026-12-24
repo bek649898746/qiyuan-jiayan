@@ -1,0 +1,398 @@
+# orphan_check_classes.tsv — G1.5 孤儿 check 三分类（2026-12-20 · 生成自实测探测）
+# 口径：孤儿 = git 跟踪 scripts/check_*.py 中不在 ci.yml 递归文本引用可达集者。
+#   本轮（2026-12-20 · G3.1 接线后）：tracked 434 − ci.yml 可达 41 = 孤儿 393（G3.1 check_opt_peepholes17 递归引用 8 个 check_opt*/imm_store/small_imm_guard ⟹ 移出孤儿）。
+# 探测：cwd=仓库根，QCC_TEST_BIN=qcc_zh_v1.exe，python -X utf8 scripts/<name>，超时 15~25s（内存压力条目低并发重探）。
+# 分类规则：wire=实测 rc=0 可跑该接线（runner 默认执行）；old_gen=失败/缺件指向旧世代依赖；oneshot=其余一次性取证/复现器/旧期望过期/重型超预算，不入默认 runner。
+# 汇总：wire=191 old_gen=31 oneshot=168 total=390
+# 2026-12-23 (R11)：check_opt_bootstrap.py 接入 CI zh_chain（--cc qcc_zh_v1.exe）；其与 check_ir_forms.py（check_ir_* 判据文本可达）移出孤儿清单。
+# columns: script	class	reason	probe_rc	probe_sec	timeout_s
+scripts/check_a1001_shared_symbols.py	wire	实测 rc=0（可跑该接线） · A1001 共享符号判据: PASS（共享声明面编译通过 + strtof/strtold 运行正确 + 未声明仍 A1001）	0	1.96	120
+scripts/check_a2001_global_ptr.py	wire	实测 rc=0（可跑该接线） · === ORD-20261106-132 判据: PASS（全局单级指针不再误报 A2001；真负例仍红）===	0	5.27	120
+scripts/check_a9006_cast_const.py	wire	实测 rc=0（可跑该接线） · === 目标状态判定: PASS（转型剥 const 已放行，无转型仍拦） ===	0	2.56	120
+scripts/check_ai_interface.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.02	0
+scripts/check_ai_outputs.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：workdir: D:\qcc_tmp\qcc_ai_out_3i_8bjo5	1	6.70	0
+scripts/check_alloc_fail.py	wire	实测 rc=0（可跑该接线） · === allocfail: PASS ===	0	0.90	120
+scripts/check_anchor_err_channel.py	wire	实测 rc=0（可跑该接线） · === AUDIT-P1-2 判据（8 锚 err: 通道）: PASS (8/8) ===	0	8.48	120
+scripts/check_anchor_strict.py	wire	实测 rc=0（可跑该接线） · === 锚严格核对（8 个，编译器=qcc_zh_v1.exe）: PASS ===	0	6.97	120
+scripts/check_array_addr_cast.py	wire	实测 rc=0（可跑该接线） · [PASS] 数组名 → 整数转型 = 首元素地址（四形态 + 步长）	0	1.02	120
+scripts/check_array_dim_decl.py	wire	实测 rc=0（可跑该接线） · [PASS] 声明维度常量表达式与 C 语义一致（35 项，编译器=qcc_zh_v1.exe）	0	1.04	120
+scripts/check_array_dim_undef.py	wire	实测 rc=0（可跑该接线） · === ARRAY-DIM-UNDEF 判据: PASS ===	0	2.16	120
+scripts/check_array_typedef_ptr.py	wire	实测 rc=0（可跑该接线） · [PASS] t35 运行 legacy == IR == gcc（'5 6'）	0	2.68	120
+scripts/check_artifact_size.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[RED] ORD-20261107-138：关掉 DCE 后仅 123392 B —— 缩小不是本通道造成的	1	10.36	0
+scripts/check_artifact_total.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_asm_baseline.py	oneshot	报告器（非断言门，无参运行仅打印用法/报告）	0	0.05	0
+scripts/check_asm_e2e.py	wire	实测 rc=0（可跑该接线） · == 结果: 全部 通过 ==	0	5.80	120
+scripts/check_asmzh_selfhost.py	old_gen	引旧世代/缺旧件/参数化旧工具 [缺前置件,qcc_x86,build_asmzh]：[FAIL] 缺前置件: qcc_x86.exe, build_asmzh_v2.exe（请在仓库根目录运行）	2	0.06	0
+scripts/check_assign_lvalue.py	wire	实测 rc=0（可跑该接线） · [PASS] ASSIGN-NONLVALUE: 非左值赋值均被响亮拒绝，合法赋值不受影响	0	3.35	120
+scripts/check_assign_value_float.py	wire	实测 rc=0（可跑该接线） · [PASS] 两模式 .o 一致 (9237 B)	0	2.74	120
+scripts/check_ast_dump.py	wire	实测 rc=0（可跑该接线） · === AST 侧表判据: PASS（通道可用 · 结构正确 · 侧表同构 · 开关显式）===	0	0.77	120
+scripts/check_backends_all.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_blockproto.py	wire	实测 rc=0（可跑该接线） · ==== check_blockproto: PASS (4/4) ====	0	1.60	120
+scripts/check_bluepaint.py	wire	实测 rc=0（可跑该接线） · # 汇总: 4/4 PASS	0	4.02	120
+scripts/check_bluepaint_obj.py	wire	实测 rc=0（可跑该接线） · # 汇总: 3/3 PASS	0	2.91	120
+scripts/check_bounds_guard.py	wire	实测 rc=0（可跑该接线） · [check_bounds_guard] 3 项 · 失败 0	0	1.68	120
+scripts/check_build_env_not_baked.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_c1_elmsize.py	wire	实测 rc=0（可跑该接线） · # 汇总: 同一链四种写法取值一致	0	0.85	120
+scripts/check_c3_a4001.py	wire	实测 rc=0（可跑该接线） · # 汇总: 全部符合（无 A4001 误报、值全对）	0	4.00	120
+scripts/check_cache_fake_ok.py	wire	实测 rc=0（可跑该接线） · [PASS] 未声称 cached（重新构建或明确报错）⟹ 该缺陷已消失	0	2.78	120
+scripts/check_call_args5.py	wire	实测 rc=0（可跑该接线） · === S4 判据: PASS ===	0	1.84	120
+scripts/check_calloc_sz1.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] 探针编译失败 rc=1（未取到现场，不判绿）	1	0.18	0
+scripts/check_cast_ll_ptr.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] (long long)(指针) 被截断到 32 位（期望 8）	1	1.42	0
+scripts/check_castptr_index.py	wire	实测 rc=0（可跑该接线） · ==== check_castptr_index: PASS ====	0	1.55	120
+scripts/check_chan_block.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- B3 编译失败（文件级通道未实现）：	1	1.12	0
+scripts/check_chan_closed.py	wire	实测 rc=0（可跑该接线） · [PASS] 关闭后送 响亮中止，正常送 不受影响	0	4.58	120
+scripts/check_chan_equiv.py	old_gen	引旧世代/缺旧件/参数化旧工具 [arguments are required,usage:,旧版]：check_chan_equiv.py: error: the following arguments are required: --ref, --cc	2	0.08	0
+scripts/check_chan_lifecycle.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_chan_matrix.py	wire	实测 rc=0（可跑该接线） · note: 基线取自 8D0876AF（2026-10-30）；2026-11-01 L2 已把 c7 翻正（句柄=int，可作实参）。基线预期随语义变更显式更新。	0	7.16	120
+scripts/check_chan_move.py	wire	实测 rc=0（可跑该接线） · === 通道 move: PASS（4/4）===	0	3.49	120
+scripts/check_chan_ptr.py	wire	实测 rc=0（可跑该接线） · [PASS] 通道 8 字节元素完整（指针 + long long）	0	1.10	120
+scripts/check_codeql_residual.py	wire	实测 rc=0（可跑该接线） · [PASS] CodeQL 残留 / CI 可诊断性: 两处条件顺序 / 两处 ::error:: / 零假声明 / publish 自举	0	0.08	120
+scripts/check_coff_symbols.py	wire	实测 rc=0（可跑该接线） · === COFF 符号: PASS ===	0	0.44	120
+scripts/check_compile_speed.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_concurrency_gaps.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-105 并发三缺口: 仍有未落地 -> ['①'] ===	1	0.15	0
+scripts/check_corpus13_parity.py	wire	实测 rc=0（可跑该接线） · 13套代表判据: PASS（13/13 legacy/IR -c 逐字节 SAME）	0	18.48	120
+scripts/check_corpus_diff.py	wire	实测 rc=0（可跑该接线） · [PASS] 该例已能编 ⟹ 复核其余 4 例后转 fixed	0	0.81	120
+scripts/check_corpus_sample.py	old_gen	引旧世代/缺旧件/参数化旧工具 [arguments are required,usage:]：check_corpus_sample.py: error: the following arguments are required: --dir	2	0.08	0
+scripts/check_corpus_srclib.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_corpus_zlib.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_count_calibers.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== D-COUNT 口径互检: FAIL ===	1	0.80	0
+scripts/check_criteria_accounting.py	wire	实测 rc=0（可跑该接线） · === ORD-20261107-140 账目判据: PASS（①逐次计时 ②失败落盘 ③墙钟对账）===	0	2.23	120
+scripts/check_d2_map.py	wire	实测 rc=0（可跑该接线） · === D2 映射/零锚确权: PASS ===	0	0.10	120
+scripts/check_d39b_matrix.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 矩阵 有红 ===	1	4.97	0
+scripts/check_d3_matrix.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.00	0
+scripts/check_d6_35s.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_d6_rootfix.py	wire	实测 rc=0（可跑该接线） · == D6 根因判据 PASS ==	0	9.25	120
+scripts/check_d6d5_probes.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	25.01	0
+scripts/check_d_union_ptr.py	wire	实测 rc=0（可跑该接线） · # 汇总: 12/12 PASS	0	12.43	120
+scripts/check_dag_path.py	wire	实测 rc=0（可跑该接线） · === --dag/--refs 路径约定: PASS ===	0	1.78	120
+scripts/check_dataflow220.py	wire	实测 rc=0（可跑该接线） · === #220 数据流判据: PASS（DF 6 · 依赖图 甲->乙 · 自环 A9011）===	0	2.85	120
+scripts/check_dataflow_order.py	wire	实测 rc=0（可跑该接线） · === D-DF dataflow order: PASS ===	0	1.92	120
+scripts/check_defect_probes.py	wire	实测 rc=0（可跑该接线） · === 目标状态判定: PASS ===	0	2.27	120
+scripts/check_delivery_d73.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 审计递刀 D70/D71/D72 · D66 · D64: FAIL -> D66, D67, D64 ===	1	17.21	0
+scripts/check_diag_language_2344.py	old_gen	引旧世代/缺旧件/参数化旧工具 [找不到]：- typedef_unsigned_alias: rc=1 line=None code= 期望 line=1 A9001 含 'typedef 类型名 '无''；实得: [ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 上平 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	7.66	0
+scripts/check_doc_examples.py	old_gen	引旧世代/缺旧件/参数化旧工具 [qcc_x86]：结论: FAIL ['README 的 hello 命令编不过']	1	2.93	0
+scripts/check_doc_numbers.py	wire	实测 rc=0（可跑该接线） · [PASS] 对外文档硬数字与实况一致 ⟹ ORD-35 应转 fixed	0	0.13	120
+scripts/check_doc_syntax_examples.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 语法文档示例: FAIL ['disc_yiju 编不过', 'jiegou 编不过'] ===	1	0.09	0
+scripts/check_elf_backend.py	wire	实测 rc=0（可跑该接线） · [PASS] ELF 后端：容器合法 + 真跑 42 + 无 IAT/无 TEB + 有 syscall	0	9.32	120
+scripts/check_elf_c_unit.py	wire	实测 rc=0（可跑该接线） · [PASS] ELF `-c` 路径判据全绿	0	2.30	120
+scripts/check_elf_cn_entry.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-20261107-137 判据: FAIL -> ['B 主 调中文子函数 3+4', 'C main 对照'] ===	1	7.84	0
+scripts/check_elf_format.py	old_gen	引旧世代/缺旧件/参数化旧工具 [用法:]：用法: python scripts/check_elf_format.py <elf文件>	2	0.07	0
+scripts/check_elf_gate.py	wire	实测 rc=0（可跑该接线） · == ELF 门: PASS（ELF64 格式自洽 + WSL 真跑 hello + PE 路径零回归）==	0	10.08	120
+scripts/check_elf_lua_run.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_err_anchor_coverage.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_errchain84.py	wire	实测 rc=0（可跑该接线） · === #84 错误链判据: PASS（正锚 2/1/外层 · 负锚拒绝 · 主源命中 · 运行时实现）===	0	2.03	120
+scripts/check_exception148.py	wire	实测 rc=0（可跑该接线） · === #148 异常判据: PASS（EX 7 42 · 缺值 A9007 · 主薄/运行时命中）===	0	1.64	120
+scripts/check_failopen_negatives.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_findqcc_refusal.py	wire	实测 rc=0（可跑该接线） · === AUDIT-P2-5 判据（拒绝退化到英文链）: PASS ===	0	1.86	120
+scripts/check_float_width_matrix.py	wire	实测 rc=0（可跑该接线） · === 矩阵: PASS（10/10 宽度一致） ===	0	9.88	120
+scripts/check_fn_param_cap.py	wire	实测 rc=0（可跑该接线） · [PASS] 4000 个函数（4002 行）编译成功	0	4.99	120
+scripts/check_fnstatic_cap.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 静态函数表 无固定上限 判据: RED ===	1	0.20	0
+scripts/check_forward_global.py	wire	实测 rc=0（可跑该接线） · # 汇总: 全部符合 R610 契约	0	8.06	120
+scripts/check_fwd_static.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_gate_d32.py	wire	实测 rc=0（可跑该接线） · === gate-d32: PASS ===	0	0.08	120
+scripts/check_gate_env.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- check_c_mode_smoke.py 真跑 rc == 0	1	5.67	0
+scripts/check_gate_selfcheck.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：== 判据自检: FAIL (neg-snprintf) ==	1	2.33	0
+scripts/check_gd52_margin.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.00	0
+scripts/check_gd52_row.py	wire	实测 rc=0（可跑该接线） · [PASS] G-D52-PERF 施工单 §四 四条全成立：status=settled（∈{blocked,settled}）/ 视图一致 / pending_signoff 无本行 / 判据 diff 空（settled 已附裁定记录	0	0.13	120
+scripts/check_generic_expr_mono.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：work=D:\qcc_tmp\qcc_expr_mono_895sdffy	1	3.38	0
+scripts/check_generic_mono.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：work=D:\qcc_tmp\qcc_generic_mono_lsvaw4es	1	1.65	0
+scripts/check_generic_warn.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== S1/W9601 判据: FAIL ===	1	2.31	0
+scripts/check_git_compile_repro.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- builtin/diff.c/C_msvc: rc=1	1	15.41	0
+scripts/check_gold_metrics_result_equal.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 串败 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	0.26	0
+scripts/check_graph_d39.py	wire	实测 rc=0（可跑该接线） · === graph-d39: PASS ===	0	4.08	120
+scripts/check_graph_query.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] -graph 导出失败 rc=1 [ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 高又 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	0.19	0
+scripts/check_heapsym_dupe.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] a.c 编译失败: [ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 高又 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	0.17	0
+scripts/check_image_volume.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] dce: .text Raw 20.0KB > 8.0KB	1	1.41	0
+scripts/check_inline280_english.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 中文内联运行值 '' ≠ CN280 42	1	0.40	0
+scripts/check_interop.py	old_gen	引旧世代/缺旧件/参数化旧工具 [FileNotFoundError,WinError 2,找不到]：FileNotFoundError: [WinError 2] 系统找不到指定的文件。	1	0.47	0
+scripts/check_ir_2d_array_arg_base.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=0/1	2	0.66	0
+scripts/check_ir_3d_array_stride.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=1/1	2	0.27	0
+scripts/check_ir_ac3.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- call_fptr_member: 未走 IR（缺 [IR-STATS]）	1	1.55	0
+scripts/check_ir_addr_chain_lea.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=1/0	2	2.21	0
+scripts/check_ir_addr_mode_preserve.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] t77d 运行判据 编译失败 rc=3221225477	1	12.97	0
+scripts/check_ir_addrchain_arrow_load.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] unpack-trees.c 编译失败 rc=0/1	1	4.45	0
+scripts/check_ir_af_amix_ternary_float.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=1/1	2	0.35	0
+scripts/check_ir_amp_snapshot.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：判据结果: FAIL（失败 8，跳过 0）	1	4.89	0
+scripts/check_ir_amplify_float_deref.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=1/0	2	1.68	0
+scripts/check_ir_arg_class_per_instance.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] setpts.c 编译失败 rc=1/1	1	5.20	0
+scripts/check_ir_arg_push_class.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[PASS] vf_signature.c .o 整文件一致 (154137 B, 50d2ebe0)	1	9.62	0
+scripts/check_ir_arg_subscript_value.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] merged_test.c 编译失败 rc=1/1	1	0.30	0
+scripts/check_ir_arrayfield_double_deadload.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.00	0
+scripts/check_ir_arrow_double_field_store.py	wire	实测 rc=0（可跑该接线） · [PASS] avfiltergraph.c .o 整文件一致 (107360 B, 334811f9)	0	3.97	120
+scripts/check_ir_arrparam_elem_width.py	wire	实测 rc=0（可跑该接线） · [PASS] .o 整文件一致 (11276 B) · 运行输出 14.0 32.0 50.0	0	2.06	120
+scripts/check_ir_assign_base_order.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[环境] 编译失败 rc=1/1	2	0.30	0
+scripts/check_ir_assign_capture.py	wire	实测 rc=0（可跑该接线） · === check_ir_assign_capture: PASS ===	0	2.38	120
+scripts/check_ir_assign_sub_elem.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_bootstrap.py	old_gen	引旧世代/缺旧件/参数化旧工具 [不存在]：- ir_v1 缺失：b18（IR 编出的编译器能否工作）未验证 —— 拒绝 SKIP 当 PASS	1	0.09	0
+scripts/check_ir_byte_parity.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_call_inc.py	wire	实测 rc=0（可跑该接线） · === check_ir_call_inc: PASS ===	0	5.72	120
+scripts/check_ir_capture_abandon.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_ir_capture_inc_dup.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_capture_inc_order.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_cast_call_subscript_width.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_cfg.py	wire	实测 rc=0（可跑该接线） · [PASS] R715N 刀三 v0 判据①②③	0	2.76	120
+scripts/check_ir_chain_double_deadload.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_chain_store_tail.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_comma_store_order.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_commadecl_ptr_depth.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_cond_width_snapshot.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_cond_width_snapshot2.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_corpus_fixes_2155_2159.py	old_gen	引旧世代/缺旧件/参数化旧工具 [不存在,MISS,_t/]：=== check_ir_corpus_fixes_2155_2159: FAIL (bad=3) ===	1	7.70	0
+scripts/check_ir_corpus_fixes_2170_2171.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2170_2171: PASS (bad=0) ===	0	14.67	120
+scripts/check_ir_corpus_fixes_2174.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：=== check_ir_corpus_fixes_2174: FAIL (bad=1) ===	1	4.59	0
+scripts/check_ir_corpus_fixes_2175.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2175: PASS (bad=0) ===	0	5.95	120
+scripts/check_ir_corpus_fixes_2177.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2177: PASS (bad=0) ===	0	6.09	120
+scripts/check_ir_corpus_fixes_2178.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2178: PASS (bad=0) ===	0	9.77	120
+scripts/check_ir_corpus_fixes_2182.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2182: PASS (bad=0) ===	0	2.11	120
+scripts/check_ir_corpus_fixes_2185.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：=== check_ir_corpus_fixes_2185: FAIL (bad=2) ===	1	1.31	0
+scripts/check_ir_corpus_fixes_2186.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2186: PASS (bad=0) ===	0	3.03	120
+scripts/check_ir_corpus_fixes_2187.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2187: PASS (bad=0) ===	0	1.67	120
+scripts/check_ir_corpus_fixes_2189.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2189: PASS (bad=0) ===	0	4.44	120
+scripts/check_ir_corpus_fixes_2194.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_corpus_fixes_2195.py	wire	实测 rc=0（可跑该接线） · === check_ir_corpus_fixes_2195: PASS (bad=0) ===	0	8.86	120
+scripts/check_ir_corpus_fixes_2202.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：=== check_ir_corpus_fixes_2202: FAIL (bad=1) ===	1	5.20	0
+scripts/check_ir_corpus_fixes_2204.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_ir_ctrl.py	wire	实测 rc=0（可跑该接线） · [PASS] R715Q 刀四 判据	0	4.95	120
+scripts/check_ir_data.py	wire	实测 rc=0（可跑该接线） · [PASS] R716 检查器	0	2.68	120
+scripts/check_ir_deref_base_ptr_elem.py	wire	实测 rc=0（可跑该接线） · [PASS] 运行值 legacy='1' IR='1'	0	2.40	120
+scripts/check_ir_deref_extend.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0）	0	2.10	120
+scripts/check_ir_df.py	wire	实测 rc=0（可跑该接线） · == 支配边界判据: PASS ==	0	1.15	120
+scripts/check_ir_discarded_sret_call.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.62	120
+scripts/check_ir_dom.py	wire	实测 rc=0（可跑该接线） · == 支配森林判据: PASS ==	0	5.19	120
+scripts/check_ir_elided_cast_arrow_store.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_emit_cover.py	wire	实测 rc=0（可跑该接线） · [PASS] 刀九 发射覆盖：七类 各 ≥1 · 四类必发齐 · 零发射项 全部有登记 且 < 基线	0	4.39	120
+scripts/check_ir_equiv.py	wire	实测 rc=0（可跑该接线） · [通过 PASS] check_ir_equiv：14 个载体 IR 产物 == legacy 产物（逐文件 sha256）	0	11.06	120
+scripts/check_ir_eval_order_index_source.py	wire	实测 rc=0（可跑该接线） · [PASS] combine-diff.c 整文件一致 (182574 B)	0	9.47	120
+scripts/check_ir_expr_base_member_write.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_f2i_order.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.40	120
+scripts/check_ir_float_binary_guard.py	wire	实测 rc=0（可跑该接线） · [PASS] vf_blend.c .o 整文件一致 (578094 B, 33fced10)	0	14.49	120
+scripts/check_ir_float_binop_gate.py	wire	实测 rc=0（可跑该接线） · [PASS] open_filter_param 575/575 条掩码后逐条一致	0	2.16	120
+scripts/check_ir_float_cmp_value.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_ir_float_param_elem.py	wire	实测 rc=0（可跑该接线） · [PASS] .o 整文件一致 (10529 B) · 运行输出 321.0 4321.0	0	1.50	120
+scripts/check_ir_float_read_no_reconvert.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] setpts.c 编译失败 rc=1/1	1	9.26	0
+scripts/check_ir_float_store_reconv.py	wire	实测 rc=0（可跑该接线） · [PASS] libavfilter\vf_deflicker.c .o 整文件一致 (83993 B, ec17173b)	0	9.10	120
+scripts/check_ir_fn_size.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_func_ident.py	wire	实测 rc=0（可跑该接线） · [PASS] libavfilter\graphparser.c 整文件一致 (69028 B)	0	5.92	120
+scripts/check_ir_funcs.py	wire	实测 rc=0（可跑该接线） · == 函数边界/基本块 判据: PASS ==	0	1.35	120
+scripts/check_ir_gap_shift.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：判据结果: FAIL（失败 2）	1	0.11	0
+scripts/check_ir_gaps.py	wire	实测 rc=0（可跑该接线） · [通过 PASS] 三条结构缺口全绿（实参 / 比较 / 指针加减）	0	4.13	120
+scripts/check_ir_iat_reloc.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_inc_capture.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== check_ir_inc_capture: FAIL(2) ===	1	0.12	0
+scripts/check_ir_inc_in_call.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_invariant.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 破坏组: 未 报出 点名行 [ERR] IR-INVARIANT <代号>(负向打靶): …	1	2.29	0
+scripts/check_ir_j1.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- localaddr: J1 缺口 26 B，登记值 0 B（不一致 ⟹ 有回归或旧登记过期）	1	11.61	0
+scripts/check_ir_layers.py	wire	实测 rc=0（可跑该接线） · [PASS] 已出现 IR 结构或导出开关 ⟹ 应转 fixed	0	0.15	120
+scripts/check_ir_lut3d_alloc.py	wire	实测 rc=0（可跑该接线） · === check_ir_lut3d_alloc: PASS ===	0	4.96	120
+scripts/check_ir_member_addr_caliber.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_member_addr_probe.py	wire	实测 rc=0（可跑该接线） · [PASS] libavfilter\asrc_afirsrc.c 整文件一致 (328247 B)	0	10.95	120
+scripts/check_ir_member_addr_shape.py	wire	实测 rc=0（可跑该接线） · [PASS] branch.o 整文件一致 (120287 B)	0	6.09	120
+scripts/check_ir_member_arr_row.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_member_array_3d.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_member_base_bind.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_ir_member_chain_root.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_member_expr_base.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_member_fp.py	wire	实测 rc=0（可跑该接线） · === check_ir_member_fp: PASS ===	0	1.93	120
+scripts/check_ir_member_row_decay.py	wire	实测 rc=0（可跑该接线） · [PASS] asfdec_f.o 整文件一致 (113490 B)	0	3.41	120
+scripts/check_ir_meta.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] 对照编译器 缺失（fail-closed）: C:\Users\Administrator\Desktop\qiyuan-jiayan\build\control_qcc_FD37B020.exe	1	0.08	0
+scripts/check_ir_mini_shapes.py	wire	实测 rc=0（可跑该接线） · [PASS] check_ir_mini_shapes：7 类形状与基线一致	0	5.94	120
+scripts/check_ir_multilevel_ptr_index.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_multiptr_deref.py	wire	实测 rc=0（可跑该接线） · [PASS] .o 整文件一致 (9987 B) · 运行输出 12.5	0	2.15	120
+scripts/check_ir_nested_member_probe_silent.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_only.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_packfile_store_extend.py	wire	实测 rc=0（可跑该接线） · [PASS] packfile.o 整文件一致 (206349 B, 7ac63b97)	0	4.40	120
+scripts/check_ir_parity_all.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_ir_pass.py	wire	实测 rc=0（可跑该接线） · [PASS] R715R 刀五 判据 + 刀九 判据④	0	2.49	120
+scripts/check_ir_postinc_memo_capture.py	wire	实测 rc=0（可跑该接线） · [PASS] 运行值 legacy='8 1' IR='8 1'	0	2.77	120
+scripts/check_ir_pred_cap.py	wire	实测 rc=0（可跑该接线） · [PASS] R720b 前驱表 判据④(容量满)⑤(双向一致)	0	2.53	120
+scripts/check_ir_printf_l1.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[失败 FAIL] 产物字节变化: ['printf_lit', 'printf_d', 'printf_s', 'printf_f', 'printf_mix', 'fprintf_e', 'sprintf', 'snprintf', 'printf_arg']	1	3.13	0
+scripts/check_ir_probe_capture_leak.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_ptr_to_array_elem.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.02	0
+scripts/check_ir_ptr_to_array_member.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] aptest 编译失败 rc=1/1	1	0.10	0
+scripts/check_ir_ptrarr_2d_third_index.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_ptrarr_elem_8byte.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] avf_showspatial.c 编译失败 rc=1/1	1	14.17	0
+scripts/check_ir_ptrarr_field_elem.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：OSError: [WinError 8] 内存资源不足，无法处理此命令。	1	0.09	0
+scripts/check_ir_ptrarr_float_load.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_ptrarr_member_elem.py	wire	实测 rc=0（可跑该接线） · [PASS] vf_identity.c .o 整文件一致 (57536 B, 339eca37)	0	4.24	120
+scripts/check_ir_ptrarr_pointee_struct.py	wire	实测 rc=0（可跑该接线） · [PASS] af_amerge.o 整文件一致 (57416 B)	0	1.87	120
+scripts/check_ir_ptrarr_twolevel_read.py	wire	实测 rc=0（可跑该接线） · [PASS] vf_fftdnoiz.c .o 整文件一致 (155822 B, 8048e392)	0	10.69	120
+scripts/check_ir_push_snapshot.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	9.49	120
+scripts/check_ir_read_cache.py	wire	实测 rc=0（可跑该接线） · [PASS] read-cache.o 整文件一致 (266260 B)	0	6.67	120
+scripts/check_ir_readend.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 运行输出不符: 'R821 44 4464 -44' / 'R821 44 4464 -44' 应 'R821 44 4464 212'	1	2.18	0
+scripts/check_ir_real_edges.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] 控制流 真边 判据 ['无 块表 行（dump 缺 CFG 段）']	1	0.17	0
+scripts/check_ir_recon.py	wire	实测 rc=0（可跑该接线） · [PASS] 判据 2/3：**未登记差异 = 0**（差异 逐条 登记 + 机械归因）· **重建 按发射序 逐条一致（未命中 = 0）** · 自报全字段一致 · 三次逐字节同	0	2.90	120
+scripts/check_ir_registry.py	wire	实测 rc=0（可跑该接线） · [PASS] 形态登记表：已登记 54 项，未登记 0，pending 0	0	0.13	120
+scripts/check_ir_reloc_dedup.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：COMPILE FAIL lg=1 ir=1	1	0.10	0
+scripts/check_ir_rerun_align.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：判据结果: FAIL（失败 4，跳过 0）	1	0.22	0
+scripts/check_ir_rerun_arg_push.py	wire	实测 rc=0（可跑该接线） · [PASS] 4xm.o 整文件一致 (52865 B)	0	2.54	120
+scripts/check_ir_rerun_argwidth.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	16.95	120
+scripts/check_ir_rerun_block_context.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_rootfix_2344.py	wire	实测 rc=0（可跑该接线） · PASS	0	18.48	120
+scripts/check_ir_rpo.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：RuntimeError: while+if 编译失败 rc=1	1	0.10	0
+scripts/check_ir_runtime_parity.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_se_temp_scope.py	wire	实测 rc=0（可跑该接线） · [PASS] kwset.c IR 编译成功（不再 UNIMPL）	0	2.52	120
+scripts/check_ir_sequencer.py	wire	实测 rc=0（可跑该接线） · [PASS] submodule--helper.c 整文件一致 (384560 B)	0	16.27	120
+scripts/check_ir_setpts_eval.py	wire	实测 rc=0（可跑该接线） · === check_ir_setpts_eval: PASS ===	0	1.74	120
+scripts/check_ir_shadow.py	wire	实测 rc=0（可跑该接线） · [PASS] IR 校验层：**L1 类覆盖 ⊆ L0 类覆盖**，未覆盖的类 **全部 有登记理由** （登记 2 条 ⟹ **未登记差异 = 0**）；实查 3 源，每源都取到对账段	0	2.83	120
+scripts/check_ir_shadow_bind.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	18.01	120
+scripts/check_ir_shadow_store_width.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[环境] 编译失败 rc=1/1	2	0.30	0
+scripts/check_ir_silent_neg.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_sizeof_postfix_chain.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_srcmovie_arrow_base.py	wire	实测 rc=0（可跑该接线） · [PASS] movie_query_formats 540/540 条掩码后逐条一致	0	3.11	120
+scripts/check_ir_sret8_copy.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	10.95	120
+scripts/check_ir_sret_call.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	14.89	120
+scripts/check_ir_sret_decl_target.py	wire	实测 rc=0（可跑该接线） · [PASS] avf_showspatial.c .o 整文件一致 (128872 B, 8630a8df)	0	14.44	120
+scripts/check_ir_sret_return_jmp.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	13.16	120
+scripts/check_ir_sret_stack_args.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] avf_showspatial.c 编译失败 rc=1/1	1	0.87	0
+scripts/check_ir_ssa.py	wire	实测 rc=0（可跑该接线） · == SSA 3C 判据: PASS ==	0	1.11	120
+scripts/check_ir_stage1.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_state14_single_field.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_state23_var_base.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.02	0
+scripts/check_ir_state25_value_load.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_state26_dead_movsd.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] i386-asm.c 编译失败 rc=1/1	1	0.11	0
+scripts/check_ir_state27_double_member_load.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_state27_inc_member.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[PASS] i386-asm.c .o 整文件一致 (398484 B, 6fcfefd7)	1	12.28	0
+scripts/check_ir_state33_dot_ptr_field.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.40	120
+scripts/check_ir_state33_store_extend.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_state39_src_probe.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_ir_static_base_store.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_ir_static_float_ref.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.02	0
+scripts/check_ir_static_member_link.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- val_binop: got='' expect='8' extra=3221225477	1	9.47	0
+scripts/check_ir_static_member_store.py	wire	实测 rc=0（可跑该接线） · [PASS] bloom.o 整文件一致 (134942 B)	0	2.73	120
+scripts/check_ir_static_shadow.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.59	120
+scripts/check_ir_static_store_extend.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.82	120
+scripts/check_ir_static_struct_copy.py	wire	实测 rc=0（可跑该接线） · [PASS] ir 运行值 11 22	0	7.61	120
+scripts/check_ir_step4_link.py	wire	实测 rc=0（可跑该接线） · [通过 PASS] check_ir_step4_link：六类载体 obj 逐字节相同 · jyld 链接成功 · exit code 全对	0	6.67	120
+scripts/check_ir_store32_struct_step.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_store_base_binding.py	wire	实测 rc=0（可跑该接线） · [PASS] af_adeclick.c .o 整文件一致 (133914 B, cad05644)	0	6.46	120
+scripts/check_ir_strict_parity.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_struct_addr.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：判据结果: FAIL（失败 2，跳过 0）	1	0.32	0
+scripts/check_ir_struct_arr_elem.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.14	120
+scripts/check_ir_struct_copy.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	13.98	120
+scripts/check_ir_struct_copy_deref.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	11.91	120
+scripts/check_ir_struct_copy_source_addr.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 存丁 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	2.06	0
+scripts/check_ir_struct_elem_copy.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] 编译失败 rc=1/1	1	0.10	0
+scripts/check_ir_struct_member_addr_carrier.py	wire	实测 rc=0（可跑该接线） · [PASS] rerere.o 整文件一致 (178442 B)	0	4.18	120
+scripts/check_ir_subscript_base_binding.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 邻肆 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	2.32	0
+scripts/check_ir_table_comments.py	wire	实测 rc=0（可跑该接线） · [PASS] IR 侧表注释一致性: 方层已登记 / 尾午一已过期+指向刀九 / 本版无源 6 处	0	0.17	120
+scripts/check_ir_ternary_extend_snapshot.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_ternary_struct_copy.py	wire	实测 rc=0（可跑该接线） · [PASS] i386-asm.c .o 整文件一致 (398484 B, 6fcfefd7)	0	9.29	120
+scripts/check_ir_ternary_struct_deref_src.py	wire	实测 rc=0（可跑该接线） · [PASS] sbgdec.c .o 整文件一致 (117513 B, 02f9bbae)	0	4.59	120
+scripts/check_ir_unsigned_store_ext.py	wire	实测 rc=0（可跑该接线） · [PASS] packfile.c .o 整文件一致 (206349 B, 7ac63b97)	0	6.34	120
+scripts/check_ir_value.py	wire	实测 rc=0（可跑该接线） · [PASS] 判据 1：受限类 操作数 有身份 ≥95% · 值表 自洽 · 反查 与 手写期望 一致	0	1.08	120
+scripts/check_ir_valueref_cvt_width.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ir_verify.py	wire	实测 rc=0（可跑该接线） · == IR verifier 判据: PASS ==	0	5.17	120
+scripts/check_ir_vla_alloc.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	12.54	120
+scripts/check_ir_whole_func.py	wire	实测 rc=0（可跑该接线） · ⚠️ 边界：`.text` 中的 __qcc_* 运行时仍 legacy（AC2 全 .text 未达成，见 README §AC2 边界）	0	2.11	120
+scripts/check_ir_word_load_movsxd.py	wire	实测 rc=0（可跑该接线） · [PASS] vf_vectorscope.o 整文件一致 (223827 B)	0	2.84	120
+scripts/check_ir_word_sign.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	8.94	120
+scripts/check_java3.py	wire	实测 rc=0（可跑该接线） · [通过 PASS] check_java3：三缺陷全部闭环	0	2.04	120
+scripts/check_ledger_blocked.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 台账 blocked 现状: 仍有 5 条未落地 -> ['ORD-20261104-108', 'ORD-20261103-99', 'ORD-20261102-88', 'ORD-20261102-87', 'ORD-20261102-92'] ===	1	0.40	0
+scripts/check_libc_semantics.py	wire	实测 rc=0（可跑该接线） · == libc 语义判据: PASS ==	0	1.00	120
+scripts/check_license_headers.py	wire	实测 rc=0（可跑该接线） · == 文件头 subset 判据: PASS ==	0	0.10	120
+scripts/check_lineno.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 前插器 发 `#行界` 哨兵 期望 1 实得 2	1	5.42	0
+scripts/check_link_ar.py	wire	实测 rc=0（可跑该接线） · === ar 多成员库 + --link: PASS ===	0	3.18	120
+scripts/check_link_mode_size.py	wire	实测 rc=0（可跑该接线） · === 单文件模式产物体积: PASS ===	0	1.64	120
+scripts/check_long_width_matrix.py	wire	实测 rc=0（可跑该接线） · [PASS] long 家族宽度矩阵全对（sizeof / 字段布局 / 形参）	0	0.91	120
+scripts/check_longlong_ptr.py	wire	实测 rc=0（可跑该接线） · ==== check_longlong_ptr: PASS ====	0	0.98	120
+scripts/check_macro_nest_cap.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 承载数组 旁六 未命中 模式 静 整 旁六\[\d+\]\[16\]\[2\]	1	5.43	0
+scripts/check_macro_order.py	wire	实测 rc=0（可跑该接线） · === 宏顺序/重定义 判据: 全过 ===	0	1.72	120
+scripts/check_many_structs.py	wire	实测 rc=0（可跑该接线） · === many-struct: PASS ===	0	11.68	120
+scripts/check_mech8_verdict.py	wire	实测 rc=0（可跑该接线） · [PASS] 8 项机制判定：6 项真接入（探针实测）+ 2 项定案（承担者已在主源）	0	4.96	120
+scripts/check_mech_depth_goal.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_mech_real.py	wire	实测 rc=0（可跑该接线） · === 机制真路径: 8 条，红 0 条 ⟹ PASS ===	0	6.73	120
+scripts/check_mech_table.py	wire	实测 rc=0（可跑该接线） · == 机制表判据: PASS ==	0	12.20	120
+scripts/check_member_arr_byval.py	wire	实测 rc=0（可跑该接线） · 判据结果: PASS（失败 0，跳过 0）	0	6.56	120
+scripts/check_missing_semicolon.py	wire	实测 rc=0（可跑该接线） · === 缺分号/缺等号 静默检测: PASS（静默 0/5）===	0	1.62	120
+scripts/check_multi_declarator_init.py	old_gen	引旧世代/缺旧件/参数化旧工具 [_t/]：[FAIL] t36 编译失败 rc=1/1	1	0.10	0
+scripts/check_objmode_diag.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== -c 编译期诊断: FAIL ===	1	1.37	0
+scripts/check_objmode_self.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_objmode_unit.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 存丁 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	0.19	0
+scripts/check_operator_prec.py	wire	实测 rc=0（可跑该接线） · [PASS] 运算符优先级与 C 语义一致（bug1/bug2/bug3 共 22 项，编译器=qcc_zh_v1.exe）	0	0.75	120
+scripts/check_opt_census.py	wire	实测 rc=0（可跑该接线） · == 结果: 逐类一致（分类统计可复算） ==	0	0.27	120
+scripts/check_opt_equiv.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_opt_gain.py	wire	实测 rc=0（可跑该接线） · == 结果: 通过（收益落地） ==	0	1.68	120
+scripts/check_opt_governance.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- D 正常配置产物与治理前不同 (95825cc18e4d10b9 vs a5f712dd425892a4)	1	3.59	0
+scripts/check_opt_ir_fold.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[RED] legacy 编译失败 rc=1	1	0.11	0
+scripts/check_opt_per_pass.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.02	0
+scripts/check_opt_perf.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：优化 收益 判据: FAIL -> fib36 本次 15.4% < 23%（计划绝对门槛）, fib36 本次 15.4% 低于同机基线 18.2% - 1.0pp, loop2 本次 21.9% < 33%	1	10.34	0
+scripts/check_opt_selfhost.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 满午 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	0.25	0
+scripts/check_opt_zh.py	wire	实测 rc=0（可跑该接线） · [PASS] opt_zh: 甲言源可编译 · 真跑出非空可解析 IR · 变换差异非空 · 语义值不变 · -o 真写文件 · 重定义最近定义生效 · 无 -o 响亮拒绝不产垃圾	0	0.83	120
+scripts/check_option_wiring.py	old_gen	引旧世代/缺旧件/参数化旧工具 [MISS]：--serve: WIRED	1	1.76	0
+scripts/check_ord104_cond_selfdef.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：结论: 3/6 全绿	1	2.54	0
+scripts/check_ord105.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-105 并发安全三缺口: FAIL -> ['① 通道发送 move', '② 结构化并发两态', '③ 数据竞争(块内+线程体)', '总 三缺口对账'] ===	1	6.82	0
+scripts/check_ord117.py	wire	实测 rc=0（可跑该接线） · === ORD-20261104-117: PASS（P2 代码驻宏有据 + P4 甲言严格 / C 兼容）===	0	1.87	120
+scripts/check_ord29_borrow_chan.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-29: FAIL ['concurrency.jy 编不过'] ===	1	1.39	0
+scripts/check_ord29_defects_repro.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 结论: FAIL ['缺陷二 通道满阻塞 的行为已变（裁定 B：必须挂起）'] ===	1	2.82	0
+scripts/check_ord33b_enumcast.py	wire	实测 rc=0（可跑该接线） · [PASS] 值转型 1 · 指针读 7 · 指针写 7 ⟹ 应转 fixed	0	0.92	120
+scripts/check_ord34_scrash.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_ord36b_ptrindirect.py	wire	实测 rc=0（可跑该接线） · [PASS] w6/w7 均被 A3105 拦截 ⟹ 应转 fixed	0	0.71	120
+scripts/check_ord38_chanfull.py	wire	实测 rc=0（可跑该接线） · [PASS] 两条均按规格收敛 ⟹ ORD-38 应转 fixed	0	1.53	120
+scripts/check_ord45_runtime_speed.py	wire	实测 rc=0（可跑该接线） · [PASS] ratio 1.30x < 1.6 ⟹ 应转 fixed	0	1.26	120
+scripts/check_ord49_if_fnmacro.py	wire	实测 rc=0（可跑该接线） · [PASS] `#if` 函数式宏 已按 C11 6.10.1 先展开再求值（与 gcc 一致）	0	1.09	120
+scripts/check_ord51_macro_paste.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[REPRO] `##` 仍用已展开实参（编译不过）⟹ 缺陷仍在	1	0.19	0
+scripts/check_ord53_dimcast.py	wire	实测 rc=0（可跑该接线） · ==== check_ord53_dimcast: PASS (5/5) ====	0	1.64	120
+scripts/check_ord54_longfamily.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：==== check_ord54_longfamily: FAIL (0/3) ====	1	0.43	0
+scripts/check_ord56_exe_multiline_macro.py	wire	实测 rc=0（可跑该接线） · ==== check_ord56_exe_multiline_macro: PASS (4/4) ====	0	2.39	120
+scripts/check_ord57_syshdr_consts.py	wire	实测 rc=0（可跑该接线） · ==== check_ord57_syshdr_consts: PASS (5/5) ====	0	1.54	120
+scripts/check_ord59_win32_platform.py	wire	实测 rc=0（可跑该接线） · ==== check_ord59_win32_platform: PASS (5/5) ====	0	4.13	120
+scripts/check_ord69_ab.py	old_gen	引旧世代/缺旧件/参数化旧工具 [arguments are required,usage:]：check_ord69_ab.py: error: the following arguments are required: --ref	2	0.08	0
+scripts/check_ord70_ab.py	old_gen	引旧世代/缺旧件/参数化旧工具 [arguments are required,usage:]：check_ord70_ab.py: error: the following arguments are required: --ref	2	0.09	0
+scripts/check_orders_census.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- source 派生标注不完整: _计划_优化器治理与产物膨胀_20261110（同 source 5 行，缺 source_item: ['ORD-20261110-OPT-DEFAULT', 'ORD-20261110-PASS-GOVERN', 'ORD-20261110-DEADZONE', 'ORD-20261110-PRINTF', 'ORD-	1	0.11	0
+scripts/check_overload204.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- 顺序锚运行值 '' ≠ ORD 6 3 15 13 16 200	1	0.90	0
+scripts/check_p0_bootstrap.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：结论: FAIL ['PARSE_OK']	1	0.25	0
+scripts/check_pdb.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 调试符号(PDB): FAIL（连 -g 都编不过）===	1	0.09	0
+scripts/check_perf_budget.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== PERF-PAR 守卫（4 路并行通道）: FAIL ===	1	0.39	0
+scripts/check_perf_compare.py	wire	实测 rc=0（可跑该接线） · === ORD-20261107-135 判据: PASS（-O0 与 -O2 两档都在余量内）===	0	1.21	120
+scripts/check_perf_dag.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：# 汇总: ladder=FAIL cycle=FAIL ptr=FAIL	1	0.41	0
+scripts/check_perf_ruler.py	wire	实测 rc=0（可跑该接线） · [PASS] 已有性能对照判据把 gcc -O2 纳入: ['check_perf_compare.py']	0	0.24	120
+scripts/check_prelude_dup.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== AUDIT-P0-1 判据（prelude 无重复定义）: FAIL ===	1	0.29	0
+scripts/check_prelude_macros.py	wire	实测 rc=0（可跑该接线） · [PASS] prelude 标准宏 13 组（EOF/BUFSIZ/FILENAME_MAX/SEEK_*/EXIT_*/RAND_MAX/HUGE_VAL/INFINITY/NAN/M_PI/M_E/E*/CLOCKS_PER_SEC）	0	0.94	120
+scripts/check_printf_bloat.py	wire	实测 rc=0（可跑该接线） · [通过 PASS] check_printf_bloat：printf 每点 69.6 B（≤200）· 负控 6935.2 B（≥1000）· 行为一致	0	4.94	120
+scripts/check_profile_v3.py	wire	实测 rc=0（可跑该接线） · [PASS] --profile v3 五段齐全 · 八热点非零 · 默认路径逐字节相同 · --help 有开关	0	1.77	120
+scripts/check_ptr_dot_method.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- neg_param_field: rc=1 但错误里没有 A9001（[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 目属 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止）	1	4.02	0
+scripts/check_ptrarr_double2d.py	wire	实测 rc=0（可跑该接线） · === 指针数组 双重下标写: PASS ===	0	5.23	120
+scripts/check_ptrfield_array_store.py	wire	实测 rc=0（可跑该接线） · [PASS] 两模式 .o 一致 (9875 B)	0	2.47	120
+scripts/check_publish_bootstrap.py	wire	实测 rc=0（可跑该接线） · [PASS] publish bootstrap: BOM / 中文赋值 0 / Parser 0	0	0.40	120
+scripts/check_publish_refs.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 发布镜像: FAIL 3/4 落后（atomgit/main, gitcode/main, gitee/main）===	1	11.04	0
+scripts/check_r5_frontend_gates.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_race105.py	wire	实测 rc=0（可跑该接线） · === ORD-105 ③ 数据竞争检查: PASS（3 负例 + 5 正例，含线程体可达范围）===	0	4.38	120
+scripts/check_real_headers.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_refusal_rc.py	wire	实测 rc=0（可跑该接线） · === D32b 判据（拒绝 ⟹ 非零）: PASS ===	0	2.14	120
+scripts/check_repeat.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_report_consistency.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- _evidence/20261106_ledger_closure/regress.log 首行 cc=525B6E68 ≠ 当前 C6E573E1（旧日志）	1	0.53	0
+scripts/check_repro_map.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] 判据2-③ 全量映射覆盖: 有缺口	1	0.07	0
+scripts/check_reproducibility.py	wire	实测 rc=0（可跑该接线） · 结论: PASS —— 被内嵌文件行尾已锁定，clone 后可复现	0	0.49	120
+scripts/check_riscv_items.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-120 可查项: FAIL -> ['②'] ===	1	0.22	0
+scripts/check_runtime_div_unsigned.py	wire	实测 rc=0（可跑该接线） · [PASS] 运行期混合符号 / % 与 gcc 一致（12 项，编译器=qcc_zh_v1.exe）	0	0.78	120
+scripts/check_sc105.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== ORD-105 ② 结构化并发两态: FAIL -> ['A 空块 失败即停', 'B 空块 失败各自', 'C 普通块不变', 'F 失败即停 记失败码', 'G 失败各自 也记失败码', 'H 全成功 失败码为 0', 'I 失败即停 兄弟被取消', 'J 失败各自 兄弟不取消'] ===	1	3.13	0
+scripts/check_semantic_goal2.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.00	0
+scripts/check_simd63.py	wire	实测 rc=0（可跑该接线） · === #63 数据并行判据: PASS（SIMD 11 22 33 44 · 缺参 A9007 · 主源/运行时命中）===	0	1.50	120
+scripts/check_smoke_coverage.py	wire	实测 rc=0（可跑该接线） · === smoke heap 覆盖: PASS ===	0	0.06	120
+scripts/check_snprintf.py	old_gen	引旧世代/缺旧件/参数化旧工具 [FileNotFoundError,WinError 2,找不到,旧版]：FileNotFoundError: [WinError 2] 系统找不到指定的文件。	1	0.19	0
+scripts/check_speed_parse.py	wire	实测 rc=0（可跑该接线） · === 解析速度 判据: PASS ===	0	11.24	120
+scripts/check_split_equiv.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_split_unit.py	old_gen	引旧世代/缺旧件/参数化旧工具 [No such file]：work=D:\qcc_tmp\qcc_split_pzgvxv3i	1	0.97	0
+scripts/check_sqlite_corpus.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.02	0
+scripts/check_state_map.py	wire	实测 rc=0（可跑该接线） · == state_map 判据: PASS ==	0	8.31	120
+scripts/check_static_footprint.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：# 汇总: 有红	1	1.32	0
+scripts/check_stderr575.py	wire	实测 rc=0（可跑该接线） · === stderr575: PASS ===	0	1.22	120
+scripts/check_stderr_contract.py	wire	实测 rc=0（可跑该接线） · == stderr 契约判据: PASS ==	0	4.91	120
+scripts/check_str_wall.py	old_gen	引旧世代/缺旧件/参数化旧工具 [找不到]：[FAIL] 环境未就绪: 找不到编译器 C:\Users\Administrator\Desktop\qiyuan-jiayan\build\qcc_zh_v1.exe（本判据未执行，不判绿）	2	0.08	0
+scripts/check_strformat_bloat.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：[FAIL] lstrlib.c -c 失败 rc=1	1	0.08	0
+scripts/check_struct_tag_kw.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：- feat_zh_structtag_anon_ok.c: 编译失败 rc=1	1	0.39	0
+scripts/check_subproc_timeout.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：=== 子进程超时护栏: FAIL -> ['C'] ===	1	7.39	0
+scripts/check_sugar_huofan_expr.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[FAIL] 合法写法被拒（不许为了变绿把好代码也拦了）: ['normal-call([ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 新壹一 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止)', 'block-tail([ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 净戌 (4194304	2	3.93	0
+scripts/check_switch_jmps.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=2）：[ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 半平一 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	2	0.39	0
+scripts/check_systype627.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：❌ d3_known_star d4_known_const_star d5_typedef_unk d7_unk_typedef_star d8_two_unk d9_unk_def d10_unk_def_star d11_known_def d12_unk_var_local y1_lobject_单include.c y2_typedef_size_	1	3.60	0
+scripts/check_sysv_abi.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：jyfmt.c 编译失败: [ERR] 全局表 地址 越出 32 位 可寻址 范围 (R822): 满升 (4194304 字节) 址=0 ⟹ 表指针 会 截断; 编译终止	1	4.03	0
+scripts/check_t5_landing.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	20.01	0
+scripts/check_tmp_policy.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：== 测试仓位判据: FAIL (1,5) ==	1	2.42	0
+scripts/check_typedef_list.py	wire	实测 rc=0（可跑该接线） · [PASS] typedef 声明符列表（文件级 5 形态 + 块级 4 形态）逐项对齐 gcc	0	0.95	120
+scripts/check_typeword_clash.py	oneshot	一次性取证/复现器/旧期望过期（实测 rc=1）：检查 完成: 3 处 撞名	1	0.13	0
+scripts/check_union_dim.py	wire	实测 rc=0（可跑该接线） · === union/维度 sizeof 判据: 全过 ===	0	3.01	120
+scripts/check_unknown_type_census.py	oneshot	重型/慢：探测超时（15~20s 内未结束），不入默认 runner（专项/一次性取证）	-99	15.01	0
+scripts/check_unsigned_extend.py	wire	实测 rc=0（可跑该接线） · === check_unsigned_extend: PASS ===	0	4.02	120
+scripts/check_var_last_index_meta.py	wire	实测 rc=0（可跑该接线） · [PASS] i386-asm.c .o 整文件一致 (398484 B, 6fcfefd7)	0	14.26	120
+scripts/check_variant120.py	wire	实测 rc=0（可跑该接线） · === #120 多态变体判据: PASS（载荷 DP 25 · 组合面 DISC · 非穷尽拒绝 · 主源命中）===	0	2.24	120
+scripts/check_ws_runtime.py	wire	实测 rc=0（可跑该接线） · == 工作窃取运行时判据: PASS ==	0	2.23	120
+scripts/check_bench_calls_slow.py	wire	实测 rc=0，能当该判据（D9 calls.c -O1 回归已消除：off/peep/optfull 三态 median 且 peep/optfull <= off*1.15）	0	4.40	60

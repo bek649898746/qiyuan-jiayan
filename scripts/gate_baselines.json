@@ -1,9 +1,9 @@
 {
- "fixed": "8600A238",
- "time": "2026-11-07 17:59:43",
+ "fixed": "8F0CC7CA",
+ "time": "2026-12-24 06:50:58",
  "gates": {
   "zh_feat": {
-   "anchor_count": 1736,
+   "anchor_count": 1847,
    "source": "run_tests_zh.py 的 CORE_FEAT 长度",
    "note": "刀三 (2026-10-17): 移出 2 条长期红锚 feat_rawstr_zh.c / feat_vartmpl.c；新锚入册前须至少过一次全量闸（该锚 PASS 且 FAIL=0）"
   },
@@ -29,6 +29,14 @@
    "detail_lines": 21,
    "real_fail": 71,
    "source": "scripts/_srclib_fails.txt 的 [ERR] 行数（含分类标题行）；real_fail 71 = 41 缺头文件 + 26 坏文件 + 2 A4001 + 2 未声明"
+  },
+  "opt_chain": {
+   "status": "enabled",
+   "opt_expected": "9BC87D4F",
+   "opt_full_expected": "0AF4CF3B",
+   "source": "scripts/build_zh.ps1（-Opt peep-only 两代收敛 9BC87D4F / -OptFull 全通道两代收敛 0AF4CF3B；G3.3 2026-12-20 恢复，G1.3 fallback 撤销）",
+   "guard_criterion": "python scripts/check_opt_guard.py --cc qcc_zh_v1.exe",
+   "note": "G3.2 (2026-12-20) 根治 -S 文本/asm_zh 不同源：文本同步() 与 发字节 记账同源 + 符号扩展字节/字 文本单点 ⟹ 三条链（默认/peep-only/-OptFull）产物 --test rc=0 且 51 语义锚全 PASS；CI bootstrap 运行 -Opt 与 -OptFull 两代固定点；守卫（qcc 发 `; @QCCSKIP guard` + opt_zh 整函数跳过）仍由 guard_criterion/CI zh_chain 闸住；证据 _evidence/20261220_g32_asmzh_parity/ 与 _evidence/20261220_g33_opt_chain/"
   }
  }
 }

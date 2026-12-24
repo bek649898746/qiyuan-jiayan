@@ -10,6 +10,7 @@
 覆盖：读、后自减、前自增、`&t.b` 经指针改、`+=`。
 用法: python scripts/check_ir_static_member_link.py [--cc qcc_zh_v1.exe]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import os
 import subprocess
@@ -74,7 +75,7 @@ def run_one(cc, jyld, rt, d, tag, src, expect):
     obj = os.path.join(d, tag + ".obj")
     exe = os.path.join(d, tag + ".exe")
     env = dict(os.environ)
-    env["QCC_CODEGEN"] = "ir"
+    env[_QCGEN] = "ir"
     r = subprocess.run([cc, c, "-c", "-o", obj], capture_output=True, env=env, cwd=ROOT)
     if r.returncode != 0:
         return ("COMPILE-FAIL", (r.stdout or b"") + (r.stderr or b""))

@@ -1,0 +1,80 @@
+{
+  "generated_at": "2026-12-20 06:02:47",
+  "gcc_version": "gcc (x86_64-win32-seh-rev2, Built by MinGW-Builds project) 14.2.0",
+  "CS1_hello_ms": {
+    "qcc_median": 766.8,
+    "qcc_runs": [
+      792.5,
+      766.8,
+      763.2,
+      761.3,
+      774.8
+    ],
+    "gcc_O0_median": 59.3,
+    "gcc_O0_runs": [
+      59.3,
+      58.8,
+      58.5,
+      60.6,
+      61.0
+    ],
+    "ratio": 12.92
+  },
+  "CS2_min_ms": {
+    "qcc_median": 619.7,
+    "qcc_runs": [
+      620.5,
+      615.7,
+      616.8,
+      621.5,
+      619.7
+    ],
+    "gcc_O0_median": 50.2,
+    "gcc_O0_runs": [
+      52.9,
+      50.2,
+      49.8,
+      50.3,
+      49.6
+    ],
+    "ratio": 12.36
+  },
+  "RS1_loopsum_ms": {
+    "qcc_median": 350.5,
+    "qcc_runs": [
+      352.8,
+      350.5,
+      349.9
+    ],
+    "gcc_O0_median": 107.1,
+    "gcc_O0_runs": [
+      108.6,
+      107.1,
+      107.0
+    ],
+    "gcc_O2_median": 48.9,
+    "gcc_O2_runs": [
+      49.8,
+      48.9,
+      48.0
+    ],
+    "ratio_vs_O0": 3.27,
+    "ratio_vs_O2": 7.17,
+    "result_equal": true,
+    "qcc_rc": 0,
+    "gcc_O0_rc": 0,
+    "gcc_O2_rc": 0,
+    "qcc_stdout": "LOOPSUM 700000000",
+    "gcc_O0_stdout": "LOOPSUM 700000000",
+    "gcc_O2_stdout": "LOOPSUM 700000000"
+  },
+  "SZ_hello_bytes": {
+    "qcc": 29184,
+    "gcc_O0": 55198,
+    "ratio": 0.53
+  },
+  "C1_semantic_anchors": {
+    "legacy": "结果: PASS=51",
+    "ir": "结果: PASS=51"
+  }
+}

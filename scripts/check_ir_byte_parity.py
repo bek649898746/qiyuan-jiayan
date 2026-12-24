@@ -22,6 +22,7 @@ ratchet：
 
 退出码：0 = 全 SAME；1 = 有 DIFF/静默失败/回退；2 = 环境未就绪
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import os
@@ -48,7 +49,7 @@ def sha(path):
 
 def build(exe, src, mode, out):
     env = dict(os.environ)
-    env['QCC_CODEGEN'] = mode
+    env[_QCGEN] = mode
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     if os.path.exists(rt):
         env['QCC_RT_PATH'] = rt

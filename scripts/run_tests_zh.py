@@ -508,6 +508,7 @@ CORE_FEAT = [
     'scripts/feat_zh_enum_base.c', 'scripts/feat_zh_exception55.c', 'scripts/feat_zh_exception_abi80.c',
     'scripts/feat_zh_generic_bounds45_neg.c', 'scripts/feat_zh_guard_type_dup_neg.c', 'scripts/feat_zh_inherit193_neg1.c',
     'scripts/feat_zh_inherit193_neg2.c', 'scripts/feat_zh_inline93.c', 'scripts/feat_zh_leak86.c',
+ 'scripts/feat_zh_sentinel86_ok.c', 'scripts/feat_zh_sentinel86_neg.c',
     'scripts/feat_zh_lib.c', 'scripts/feat_zh_mmap89.c', 'scripts/feat_zh_nullptr.c',
     'scripts/feat_zh_override198.c', 'scripts/feat_zh_override198_neg.c', 'scripts/feat_zh_own_partial_elem.c',
     'scripts/feat_zh_own_partial_elem_neg.c', 'scripts/feat_zh_own_partial_elemwhole_neg.c', 'scripts/feat_zh_phaseC_combined.c',
@@ -833,6 +834,16 @@ CORE_FEAT = [
     'scripts/feat_c_ternary_ptr_depth2_ok.c',
     # P0-20 未修 (2026-09-14): 数组元素是指针 slot[i] 的三目 (数组 base 且 元素是指针 -> 下标结果 = 指针)
     'scripts/feat_c_ternary_arr_elem_ptr_ok.c',
+    # 刀2030 (2026-12-07): 对象宏在「后部任意函数宏」时丢失 (git compat/bswap.h bswap32; 掩建 已见集 不含前插段 -D/内建头)
+    'scripts/feat_c_bswap_object_macro_ok.c',
+    # 刀2031 (2026-12-07): typedef 数组别名 作 文件级全局对象 时 丢失数组维度 (`A gx;` -> gx[5] A6110)
+    'scripts/feat_c_typedef_array_global_ok.c',
+    # 刀2045 (2026-12-07): 内建 <winsock2.h> 补 struct timeval/timezone —— openssl crypto/time.c
+    #   `struct timeval tv; … tv.tv_sec` 原报 A1001 'tv'（结构体未声明）⟹ 该 TU 长期 BOTH-FAIL
+    'scripts/feat_c_winsock2_timeval_ok.c',
+    # 刀2046 (2026-12-07 · skeptic 1): 两内建头共享 `_QCC_TIMEVAL_DEFINED` —— 反向顺序 + sizeof==8 断言
+    #   （本编译器对同形 struct 二次定义是「追加字段」⟹ 守卫漏一处 ABI 就 8→16）
+    'scripts/feat_c_systime_timeval_ok.c',
     # A71-3 根治 (2026-09-15): 解引用「下标结果」宽度 (char** 下标+解引用 用 堆次 而非 变量元素)
     'scripts/feat_c_char_arr_deref_ok.c',
     # A71 第1项 (2026-09-15): T***p 三跳 下标 (嵌套基 逐层传递 码生成内存指+长卯)
@@ -2382,6 +2393,8 @@ CORE_FEAT += [
     'scripts/feat_zh_err_wide_struct_move_ok.c',
     'scripts/feat_zh_err_wide_struct_recover_ok.c',
     'scripts/feat_zh_lock_scope_ok.c',
+    'scripts/feat_zh_mutex_thread_ok.c',
+    'scripts/feat_zh_unsigned_not_shift_ok.c',
     'scripts/feat_zh_borrow_reborrow_neg.c',
     'scripts/feat_zh_procmacro_undef_neg.c',
     'scripts/feat_zh_contract_hash_unreg_neg.c',
@@ -3836,6 +3849,111 @@ CORE_FEAT += [
 # R885c (2026-10-27 虾米 · 施工单《检查深度一致化》P0 第 6 项): A1002 零锚补齐。
 CORE_FEAT += [
     'scripts/feat_zh_neg_a1002.c',
+    'scripts/feat_zh_overload_dup_neg.c',
+    'scripts/feat_zh_overload_sig_neg.c',
+    'scripts/feat_zh_overload_call_sig_neg.c',
+    'scripts/feat_zh_namedarg_dup_neg.c',
+    'scripts/feat_zh_nullcoal_target_neg.c',
+    'scripts/feat_zh_optchain_scalar_neg.c',
+    'scripts/feat_zh_nullcoal_ok.c',
+    'scripts/feat_zh_optchain_field_neg.c',
+    'scripts/feat_zh_overload_cmp6_ok.c',
+    'scripts/feat_zh_fatptr237_ok.c',
+    'scripts/feat_zh_fatptr237_neg.c',
+    # 族10 (#210/#212/#215/#216) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_effect216_arity_neg.c',
+    'scripts/feat_zh_effect216_extra_neg.c',
+    'scripts/feat_zh_effect216_multi_neg.c',
+    'scripts/feat_zh_effect216_badhandler_neg.c',
+    'scripts/feat_zh_partial_apply_arity_neg.c',
+    'scripts/feat_zh_yield_ctx_neg.c',
+    'scripts/feat_zh_await_ctx_neg.c',
+    'scripts/feat_zh_coro_yield_ctx_neg.c',
+    'scripts/feat_zh_lazy215_direct_rt.c',
+    'scripts/feat_zh_coro41_direct_rt.c',
+    'scripts/feat_zh_hof210_nonfn_neg.c',
+    'scripts/feat_zh_hof210_combo_ok.c',
+    # 族6 (#141 穷尽/守卫, #145 择绑定作用域) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_guard141_exhaust_neg.c',
+    'scripts/feat_zh_exhaust141_wild_ok.c',
+    'scripts/feat_zh_exhaust141_other_ok.c',
+    'scripts/feat_zh_bindscope145_neg.c',
+    # 族7 (#146 延迟, #151 多返回, #152 TCO, #147/#159 错误传播, #159) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_defer146_combo_ok.c',
+    'scripts/feat_zh_defer146_empty_neg.c',
+    'scripts/feat_zh_tco152_combo_ok.c',
+    'scripts/feat_zh_tryprop147_159_norm_neg.c',
+    'scripts/feat_zh_tryprop147_159_mix_neg.c',
+    'scripts/feat_zh_multiret151_combo_ok.c',
+    'scripts/feat_zh_multiret151_three_neg.c',
+    # 族11/12 (#226 对齐, #231 repr, #233 位域, #230 mmap, #246 dlopen) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_align226_bad_neg.c',
+    'scripts/feat_zh_align226_alignas_neg.c',
+    'scripts/feat_zh_bitfield233_bad_neg.c',
+    'scripts/feat_zh_mmap230_neg.c',
+    'scripts/feat_zh_dlopen246_neg.c',
+    'scripts/feat_zh_repr231_contrast_ok.c',
+    # 族3 (#41 协程, #43 原子, #49 屏障, #55 锁, #56 信号量, #58 汇合, #68 背压) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_coro41_badfn_neg.c',
+    'scripts/feat_zh_atomic43_arity_neg.c',
+    'scripts/feat_zh_fence49_arg_neg.c',
+    'scripts/feat_zh_mutex55_undef_neg.c',
+    'scripts/feat_zh_sem56_undef_neg.c',
+    'scripts/feat_zh_barrier58_zero_neg.c',
+    'scripts/feat_zh_backpressure68_neg.c',
+    # 族1/4/5 (#25 丢弃, #82 错误类型三态, #100 可空未解包) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_discard25_neg.c',
+    'scripts/feat_zh_option100_neg.c',
+    'scripts/feat_zh_errt82_ok.c',
+    'scripts/feat_zh_errt82_bad_neg.c',
+    # 族8 (#76/#170/#171 编译期求值非静默回退) 深度补锚 (2026-12-19)
+    'scripts/feat_zh_ctfe171_nonconst_neg.c',
+    # 家族7/15/5 深度补锚 (2026-12-19 续轮): TCO 首条校验 / 条件编译未闭合 / 递归类型环
+    'scripts/feat_zh_tco152_mid_neg.c',
+    'scripts/feat_zh_tco152_nested_neg.c',
+    'scripts/feat_zh_cond287_unclosed_neg.c',
+    'scripts/feat_zh_cond287_cn_unclosed_neg.c',
+    'scripts/feat_zh_recursive106_self_neg.c',
+    'scripts/feat_zh_recursive106_ptr_ok.c',
+    'scripts/feat_zh_recursive106_mutual_neg.c',
+    'scripts/feat_zh_recursive106_mutual_ptr_ok.c',
+    'scripts/feat_zh_tco152_top_neg.c',
+    # skeptic3 补锚: C struct 标签 / 函数内 局部 互递归 (A6117) + typedef 别名 回归正锚
+    'scripts/feat_zh_recursive106_ctag_mutual_neg.c',
+    'scripts/feat_zh_recursive106_local_mutual_neg.c',
+    'scripts/feat_zh_recursive106_local_ctag_mutual_neg.c',
+    'scripts/feat_zh_tco152_typedef_name_ok.c',
+    # skeptic4 补锚: 函数内 局部 C-tag / 中文 / 自引用 指针 递归 正锚 (布局+解引用)
+    'scripts/feat_zh_recursive106_local_ctag_mutual_ptr_ok.c',
+    'scripts/feat_zh_recursive106_local_mutual_ptr_ok.c',
+    'scripts/feat_zh_recursive106_local_self_ptr_ok.c',
+    # 全面一致深 批次1: 清零 S3/S4 (21 项 W2=0 补 正/负 双边锚)
+    'scripts/feat_zh_spinlock57_undef_neg.c',
+    'scripts/feat_zh_layout94_align_bad_neg.c',
+    'scripts/feat_zh_width99_size_neg.c',
+    'scripts/feat_zh_panic162_hook_install_ok.c',
+    'scripts/feat_zh_cow229_badop_neg.c',
+    'scripts/feat_zh_cow229_arity_neg.c',
+    'scripts/feat_zh_zst235_conflict_neg.c',
+    'scripts/feat_zh_link241_extern_ok.c',
+    'scripts/feat_zh_link241_undef_neg.c',
+    'scripts/feat_zh_vec270_badlen_neg.c',
+    'scripts/feat_zh_lockfree54_arity_neg.c',
+    'scripts/feat_zh_gadt111_arity_neg.c',
+    'scripts/feat_zh_variant120_ok.c',
+    'scripts/feat_zh_intersect124_bound_neg.c',
+    'scripts/feat_zh_uniontype125_field_neg.c',
+    'scripts/feat_zh_kind128_arity_neg.c',
+    'scripts/feat_zh_coind129_yield_neg.c',
+    'scripts/feat_zh_refutable131_pos_ok.c',
+    'scripts/feat_zh_refutable131_exhaust_neg.c',
+    'scripts/feat_zh_typetest137_undecl_neg.c',
+    'scripts/feat_zh_mutmode139_borrow_ok.c',
+    'scripts/feat_zh_mutmode139_conflict_neg.c',
+    'scripts/feat_zh_unwind161_empty_neg.c',
+    'scripts/feat_zh_supercompile188_generic_ok.c',
+    'scripts/feat_zh_cpp244_undef_neg.c',
+    'scripts/feat_zh_cpp244_decl_ok.c',
 ]
 
 def build_tests(args):

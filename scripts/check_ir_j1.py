@@ -16,6 +16,7 @@
 
 用法: python scripts/check_ir_j1.py --cc qcc_zh_v1.exe
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import io
@@ -70,10 +71,10 @@ def run_case(cc, tag, src, known_gap, work):
     ob = os.path.join(work, tag + ".base.obj")
     oi = os.path.join(work, tag + ".ir.obj")
     eb = dict(os.environ)
-    eb.pop("QCC_CODEGEN", None)
+    eb.pop(_QCGEN, None)
     eb.pop("QCC_IR_STATS", None)
     ei = dict(os.environ)
-    ei["QCC_CODEGEN"] = "ir"
+    ei[_QCGEN] = "ir"
     ei["QCC_IR_STATS"] = "1"
     rb = subprocess.run([cc, sp, "-c", "-o", ob], capture_output=True, env=eb, timeout=180)
     ri = subprocess.run([cc, sp, "-c", "-o", oi], capture_output=True, env=ei, timeout=180)

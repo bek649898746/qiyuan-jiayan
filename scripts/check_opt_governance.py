@@ -6,7 +6,17 @@
   B. 必需分级：`--no-cfg` / `--no-live` ⟹ **拒绝启动**（非零退出 + 消息点名被拒 pass）；
   C. 正常配置 rc=0；
   D. 治理前后**产物逐字节相同**：用 `--old-rev` 取治理前的 opt_zh.jy，编译旧优化器，
-     与新版 `--no-4b`（关掉本轮新增的死区 pass）对同一 .asm 的产物比 sha256。
+     与新版对同一 .asm 的产物比 sha256。
+     2026-12-20（Gate 4.5）：基准前移到 `7d738ba28`（Gate 4.5 前）—— 旧基准 3525f694 已跨越
+     4b/⑯/⑰/… 多代 pass 而漂移；新版带 `--no-cc --no-cp --no-gdce` 隔离本轮新增三 pass，
+     与 7d 默认（含 4b）逐字节相同。
+     2026-12-20（Gate 6.1/6.2）：再加 `--no-im --no-sx --no-cu --no-dd --no-dpp --no-rl --no-dc --no-lp --no-tc --no-sr --no-cf` 隔离 Gate 6 中端九 pass（Gate 6.6 起，含窥环提/尾调）
+     （各带独立判据 check_opt_gate6），与 7d 默认仍逐字节相同。
+     2026-12-21（Gate 6.31）：比合(⑪) 语义升级（非零跳 / 置高·置高等 / r0 活直跳）⟹ D 腿新旧两侧同加 `--no-11` 隔离该既有 pass。
+     2026-12-21（Gate 6.32）：新增 载符扩（类41，`--no-ls`）⟹ D 腿新增侧加 `--no-ls` 隔离。
+     2026-12-21（Gate 6.33）：新增 移符折（类42，`--no-mf`）⟹ D 腿新增侧加 `--no-mf` 隔离。
+     2026-12-21（Gate 6.35）：新增 载移折（类43，`--no-fm`）⟹ D 腿新增侧加 `--no-fm` 隔离。
+     2026-12-22（Gate 6.62）：新增 载重扫（类47，`--no-lc`）⟹ D 腿新增侧加 `--no-lc` 隔离。
 
 用法: python scripts/check_opt_governance.py [--cc qcc_zh_v2.exe] [--old-rev 3525f694]
 退出码: 0 = PASS / 1 = FAIL / 2 = 环境未就绪
@@ -41,7 +51,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cc', default='qcc_zh_v2.exe')
     ap.add_argument('--opt', default='opt_zh.exe')
-    ap.add_argument('--old-rev', default='3525f694', help='治理前的提交（含旧 opt_zh.jy）')
+    ap.add_argument('--old-rev', default='7d738ba28', help='治理前的提交（含旧 opt_zh.jy；2026-12-20 Gate 4.5 基准前移）')
     a = ap.parse_args()
     for p in (a.cc, a.opt, 'asm_zh.exe'):
         if not os.path.exists(p):
@@ -93,10 +103,10 @@ def main():
         else:
             o1 = os.path.join(work, 'old_out.asm')
             o2 = os.path.join(work, 'new_out.asm')
-            rc1, _ = run([old_exe, asm, '-o', o1])
-            rc2, _ = run([a.opt, asm, '-o', o2, '--no-4b'])
+            rc1, _ = run([old_exe, asm, '-o', o1, '--no-11'])  # Gate 6.31: 比合(⑪) 语义升级 → 双侧同关隔离
+            rc2, _ = run([a.opt, asm, '-o', o2, '--no-cc', '--no-cp', '--no-gdce', '--no-im', '--no-sx', '--no-cu', '--no-dd', '--no-dpp', '--no-rl', '--no-dc', '--no-lp', '--no-tc', '--no-sr', '--no-cf', '--no-pa', '--no-lf', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc', '--no-11'])  # Gate 4.5 + Gate 6.1/6.2: 隔离新增 pass（4b 已是双方默认；各新 pass 带独立判据）
             s1, s2 = sha(o1), sha(o2)
-            print('D 治理前=%s 治理后(--no-4b)=%s %s' % (s1, s2, 'EQUAL' if s1 == s2 else 'DIFF'))
+            print('D 治理前=%s 治理后(隔离新pass)=%s %s' % (s1, s2, 'EQUAL' if s1 == s2 else 'DIFF'))
             if rc1 != 0 or rc2 != 0 or s1 != s2:
                 bad.append('D 正常配置产物与治理前不同 (%s vs %s)' % (s1, s2))
 

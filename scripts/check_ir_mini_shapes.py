@@ -10,6 +10,7 @@ ratchet：`scripts/ir_mini_baseline.txt` 列出当前已知 DIFF 的形状名；
 
 用法: python scripts/check_ir_mini_shapes.py [--cc qcc_zh_v2.exe]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -33,9 +34,9 @@ CASES = {
 def build(cc, src, out, ir):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     return subprocess.run([cc, src, '-c', '-o', out], capture_output=True, env=env, cwd=REPO).returncode == 0
 
 

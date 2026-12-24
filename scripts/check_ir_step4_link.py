@@ -8,6 +8,7 @@
 
 用法: python scripts/check_ir_step4_link.py --cc qcc_zh_v1.exe
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse, hashlib, io, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qcc_tmp import tmp_dir  # noqa: E402
@@ -43,8 +44,8 @@ def main():
         c = os.path.join(d, tag + ".c"); io.open(c, "w", encoding="utf-8").write(src)
         bo = os.path.join(d, tag + "_b.obj"); io_ = os.path.join(d, tag + "_i.obj")
         be = os.path.join(d, tag + "_b.exe"); ie = os.path.join(d, tag + "_i.exe")
-        eb = dict(os.environ); eb.pop("QCC_CODEGEN", None); eb.pop("QCC_IR_STATS", None)
-        ei = dict(os.environ); ei["QCC_CODEGEN"] = "ir"; ei["QCC_IR_STATS"] = "1"
+        eb = dict(os.environ); eb.pop(_QCGEN, None); eb.pop("QCC_IR_STATS", None)
+        ei = dict(os.environ); ei[_QCGEN] = "ir"; ei["QCC_IR_STATS"] = "1"
         rb = subprocess.run([a.cc, c, "-c", "-o", bo], capture_output=True, env=eb)
         ri = subprocess.run([a.cc, c, "-c", "-o", io_], capture_output=True, env=ei)
         if rb.returncode or ri.returncode:

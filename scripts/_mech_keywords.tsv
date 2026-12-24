@@ -1,0 +1,292 @@
+num	name	keywords
+1	★ 所有权（move 语义）	move,所有权,own,ownership
+2	★ 借用（不可变 &）	借用,borrow
+3	★ 借用（可变 &mut）	mut,借用,borrow
+4	★ 生命周期标注	生命周期标注,lifetime
+5	★ 移动语义完整	移动语义完整,move,moved
+6	★ 引用计数（Rc）	Rc,引用计数,rc,refcount
+7	★ 原子引用计数（Arc）	Arc,原子引用计数,rc,refcount,arc
+8	★ RAII 完整（析构）	RAII,dtor,destruct,typedrop
+9	★ 拷贝语义（Copy）	Copy,拷贝语义,copy
+10	★ 借用检查器（完整）	借用检查器,borrow
+11	★ 悬垂引用检测	悬垂引用检测,dangling
+12	★ 内部可变性（Cell/RefCell）	Cell,RefCell,内部可变性,cell,refcell
+13	☆ 移动构造/移动赋值细化	移动构造,移动赋值细化,move,moved,refine,ctor
+14	☆ 析构顺序确定性	析构顺序确定性,dtor,destruct,typedrop,deterministic
+15	☆ Drop 标记（drop flag）	Drop,drop,flag
+16	☆ Copy 派生规则	Copy,派生规则
+17	☆ 部分移动（partial move）	partial,move,部分移动,moved
+18	☆ 借用再借用（reborrow）	reborrow,借用再借用,borrow
+19	☆ 别名规则（读写互斥）	别名规则,alias
+20	☆ 泄漏逃生口（mem::forget）	mem,forget,泄漏逃生口
+21	☆ 固定 pin	pin,固定
+22	☆ 自引用结构	自引用结构,selfref
+23	☆ 作用域守卫（scope guard）	scope,guard,作用域守卫
+24	☆ 所有权转移返回	所有权转移返回,own,ownership
+25	☆ 显式丢弃（discard）	discard,显式丢弃
+26	NLL 非词法生命周期	NLL,非词法生命周期,lifetime,nll
+27	生命周期省略规则	生命周期省略规则,lifetime,elision
+28	生命周期子类型化	生命周期子类型化,lifetime,subtype
+29	协变/逆变/不变 variance	variance,协变,逆变,不变,covariant
+30	两阶段借用（two-phase）	two-phase,两阶段借用,borrow,two,phase
+31	借用迁移（borrow move）	borrow,move,借用迁移,borrow_move
+32	闭包捕获模式	闭包捕获模式,closure
+33	借用分裂	借用分裂,borrow,split
+34	切片分裂（split）	split,切片分裂
+35	显式生命周期参数	显式生命周期参数,lifetime
+36	匿名生命周期	匿名生命周期,lifetime
+37	生命周期约束	生命周期约束,lifetime,outlives,bounds,constraint
+38	借用返回值	借用返回值,borrow,retborrow
+39	借用冲突诊断	借用冲突诊断,borrow,conflict
+40	栈借用模型	栈借用模型,borrow,stacked
+41	★ 协程完整（stackful）	stackful,协程完整,coro,coroutine
+42	★ 通道真语义	通道真语义,chan,channel
+43	★ 原子操作完整	原子操作完整,atomic
+44	★ 内存序（memory order）	memory,order,内存序,memory_order
+45	★ 线程模型完整	线程模型完整,thread
+46	★ 协程 stackless/async	stackless,async,协程,coro,coroutine
+47	★ actor 模型完整	actor,模型完整
+48	★ 异步/await 完整	await,异步,async
+49	★ 内存屏障（fence）	fence,内存屏障,barrier
+50	★ 条件变量完整	条件变量完整,condvar
+51	★ 读写锁	读写锁,rwlock
+52	★ select 多路复用完整	select,多路复用完整
+53	★ 结构化并发	结构化并发,struct_concur
+54	★ 无锁数据结构支持	无锁数据结构支持,lockfree
+55	☆ 互斥锁完整	互斥锁完整,mutex
+56	☆ 信号量	信号量,semaphore
+57	☆ 自旋锁	自旋锁,spinlock
+58	☆ 屏障 barrier	barrier,屏障
+59	☆ futex 原语	futex,原语
+60	☆ 线程池	线程池,thread,threadpool
+61	☆ 工作窃取	工作窃取,worksteal
+62	☆ 任务并行（fork-join）	fork-join,任务并行,fork
+63	☆ 数据并行/SIMD	SIMD,数据并行,simd,向量加,vector
+64	☆ 绿色线程/纤程	绿色线程,纤程,thread,fiber
+65	☆ 事件循环/IO 多路复用	IO,事件循环,多路复用,evloop,eventloop
+66	☆ 定时器/超时	定时器,超时,timer
+67	☆ 取消机制	取消机制,cancel
+68	☆ 背压	背压,backpressure
+69	☆ 消息传递细化	消息传递细化,msg,refine
+70	☆ Send/Sync 简化标记	Send,Sync,简化标记,send
+71	手动内存完整（malloc/free 显式，无 GC）	malloc,free,GC,手动内存完整,gc
+72	错误处理完整（error union）	error,union,错误处理完整,err_union
+73	确定性（同输入同输出）	确定性,deterministic
+74	无隐式转换	无隐式转换,implicit,cast,conv
+75	可空类型完整（optional）	optional,可空类型完整,nullable
+76	编译期执行完整（comptime）	comptime,编译期执行完整,ctfe
+77	溢出检查（可选）	溢出检查,overflow,ovf
+78	明确初始化	明确初始化,init
+79	无 GC 保证	GC,保证,gc
+80	显式别名管理（restrict）	restrict,显式别名管理
+81	断言契约（前置/后置）	断言契约,assert
+82	错误类型系统	错误类型系统,errt
+83	错误上下文（位置/堆栈）	错误上下文,context
+84	错误链（source）	source,错误链,errchain,err_chain
+85	错误恢复/重试	错误恢复,重试,retry
+86	哨兵错误值	哨兵错误值
+87	错误传播语法糖（?）	错误传播语法糖,tryprop,try_propagate
+88	panic/abort 机制	panic,abort
+89	可恢复 vs 致命错误区分	可恢复,vs,致命错误区分
+90	错误分类（用户/系统/逻辑）	错误分类,errclass
+91	断言分级（debug/release 强度）	debug,release,断言分级,assert
+92	浮点确定性（IEEE 精确，无 x87 漂移）	IEEE,x87,浮点确定性,deterministic,fpdet
+93	未定义行为消除（UB 列表 + 开关）	UB,未定义行为消除
+94	布局确定性	布局确定性,deterministic,layout
+95	输出/哈希确定性	哈希确定性,deterministic,hash,fingerprint,契约哈希,契约指纹
+96	泛型完整（模板实例化）	泛型完整,generic,template
+97	ADT 完整（sum type）	ADT,sum,type,adt
+98	模式匹配完整（穷尽性）	模式匹配完整,match,pat,exhaust
+99	类型宽度显式化	类型宽度显式化,width
+100	Option/Result 类型	Option,Result,option,result
+101	区间类型（范围约束）	区间类型,range_type,bounds,constraint
+102	类型推断（局部）	类型推断,infer
+103	泛型约束（bounds）	bounds,泛型约束,generic,constraint
+104	类型别名泛型	类型别名泛型,generic,alias
+105	枚举增强（带负载）	枚举增强,enum
+106	递归类型（链表/树）	递归类型,recursive
+107	类型转换显式（cast 族）	cast,类型转换显式,conv
+108	类型类/特化	类型类,特化,specialization,specialize
+109	线性类型完整	线性类型完整,linear
+110	依赖类型（受限）	依赖类型,dep_type
+111	GADT 广义 ADT	GADT,ADT,广义,adt,gadt
+112	关联类型（类型族）	关联类型,assoc
+113	GAT 泛型关联类型	GAT,泛型关联类型,generic,assoc,gat
+114	trait/接口定义	trait,接口定义,impl_trait,iface,interface
+115	trait 继承	trait,impl_trait,inherit
+116	impl Trait	impl,Trait
+117	特化 specialization（多实现择优）	specialization,特化
+118	默认类型参数	默认类型参数,default_type
+119	HKT 高阶类型	HKT,高阶类型,hkt,hof
+120	多态变体	多态变体
+121	行多态	行多态,rowpoly
+122	存在类型	存在类型,exist,existence,impl_trait
+123	细化类型（refinement）	refinement,细化类型,refine
+124	交集类型	交集类型,intersection
+125	联合类型	联合类型,uniontype
+126	名义子类型（继承体系类型转换）	名义子类型,cast,conv,inherit,subtype
+127	类型级函数（类型计算）	类型级函数,typefun,typelevel
+128	kind 系统	kind
+129	归纳/余归纳类型	归纳,余归纳类型,coind
+130	类型相等判定	类型相等判定,typeeq,判类
+131	可反驳/不可反驳	可反驳,不可反驳,refutable
+132	or 模式（\	or,orpat,or_pat
+133	守卫模式（guard）	guard,守卫模式
+134	嵌套模式	嵌套模式,nest
+135	绑定模式（@）	绑定模式,bindat,bind
+136	通配符模式（_）	通配符模式,wildcard,wild,通配
+137	类型测试（is）	类型测试,typetest
+138	引用模式（ref）	ref,引用模式
+139	可变模式（mut）	mut,可变模式
+140	解构深化	解构深化,destructure,decon
+141	穷尽性检查	穷尽性检查,exhaust
+142	冗余/不可达检查	冗余,不可达检查,unreach,mcf
+143	切片模式	切片模式,slice
+144	区间模式	区间模式,rangepat
+145	模式绑定作用域	模式绑定作用域,scope
+146	defer 完整（动态注册）	defer
+147	错误传播链完整	错误传播链完整,tryprop,try_propagate
+148	异常完整（确定性）	异常完整,deterministic,exception,exc
+149	生成器完整	生成器完整,gen
+150	守卫条件完整	守卫条件完整,guard
+151	多返回值完整	多返回值完整,multi_ret,multiret
+152	尾调用优化（TCO）	TCO,尾调用优化,tco
+153	switch 表达式完整	switch,表达式完整
+154	取消/中断	取消,中断,cancel
+155	深度递归保护	深度递归保护,recurse
+156	循环标签	循环标签,label,goto
+157	if-let / while-let	if-let,while-let,if_let
+158	多路作用域退出钩子	多路作用域退出钩子,scope
+159	错误传播 ? 运算符	错误传播,tryprop,try_propagate
+160	异常安全保证	异常安全保证,exception,exc
+161	栈展开 unwinding	unwinding,栈展开
+162	恐慌捕获/处理钩子	恐慌捕获,处理钩子
+163	finally 语义	finally
+164	具名 break/continue 深化（标签+值）	break,continue,具名
+165	迭代器协议	迭代器协议,iter
+166	编译期反射	编译期反射,reflect
+167	宏系统（AST 级）	AST,宏系统,macro
+168	卫生宏	卫生宏,macro,hygiene
+169	泛型约束（concepts）	concepts,泛型约束,generic,bounds,constraint
+170	编译期函数求值 CTFE	CTFE,编译期函数求值,ctfe,comptime
+171	模板元编程	模板元编程,template
+172	过程宏	过程宏,macro,proc_macro
+173	注解/属性完整	注解,属性完整,annot,attribute
+174	编译期代码生成	编译期代码生成,codegen
+175	可变参数模板	可变参数模板,template,vararg,varargs,va
+176	编译期断言	编译期断言,assert,static_assert
+177	类型级编程	类型级编程,typelevel
+178	声明宏（macro_rules 式）	macro_rules,声明宏,macro
+179	宏重载	宏重载,macro,macroovl
+180	宏递归	宏递归,macro,macrorec,macro_rec
+181	宏卫生深化	宏卫生深化,macro,hygiene
+182	宏展开调试	宏展开调试,macro,macro_expand
+183	宏导入/导出	宏导入,导出,macro,macro_import
+184	const 泛型	const,generic,constgen
+185	编译期分配	编译期分配,const_alloc
+186	编译期哈希/表	编译期哈希,const_hash
+187	部分求值	部分求值,comptime
+188	超级编译	超级编译,supercompile
+189	编译期文件读取（#embed）	embed,编译期文件读取
+190	编译期断言族	编译期断言族,assert,static_assert
+191	源码位置（file/line/col）	file,line,col,源码位置,location
+192	编译期测试/文档（doctest）	doctest,编译期测试,文档
+193	单继承	单继承,inherit
+194	接口/协议	iface,interface
+195	动态多态	动态多态,vtable
+196	静态分发	静态分发,specialization,dispatch
+197	封装/访问控制	封装,访问控制,private,visibility
+198	虚函数覆盖	虚函数覆盖,virtual
+199	抽象类/纯虚	抽象类,纯虚,abstract
+200	默认方法	默认方法,default
+201	委托	委托,delegate
+202	mixin/混入	mixin,混入
+203	扩展方法	扩展方法,extmethod
+204	方法重载（同名不同参）	方法重载,overload
+205	构造/析构链（继承构造顺序）	构造,析构链,dtor,destruct,typedrop,inherit,ctor
+206	虚析构	虚析构,dtor,destruct,typedrop,virtual_dtor
+207	密封/最终类	密封,最终类,sealed
+208	纯函数标记	纯函数标记,pure
+209	☆ 不可变性（局部默认）	不可变性,const,immutable
+210	☆ 高阶函数	高阶函数,hof
+211	闭包深化	闭包深化,closure
+212	☆ 柯里化/部分应用	柯里化,部分应用,curry,partial_apply
+213	☆ 函数组合（管道）	函数组合,pipe
+214	☆ 内建迭代操作	内建迭代操作,iter
+215	☆ 惰性序列	惰性序列,lazy
+216	☆ 代数效应+处理器	代数效应+处理器,effect
+217	效应系统标记	效应系统标记,effect
+218	Maybe/Result 链	Maybe,Result,result,maybe,nullable
+219	数据流变量（单赋值约束）	数据流变量,bounds,constraint,dataflow,ssa
+220	声明式数据流（依赖图）	声明式数据流,declarative,声明式,依赖图,dataflow220
+221	☆ 列表推导	列表推导,listcomp,yield
+222	☆ 多子句函数定义	多子句函数定义,clause
+223	Arena 分配器完整	Arena,分配器完整,arena
+224	栈分配（alloca 完整）	alloca,栈分配
+225	内存池	内存池,pool
+226	对齐控制完整（任意对齐）	对齐控制完整,align
+227	内存泄漏检测（可选）	内存泄漏检测,forget,leak
+228	内存安全检查（可选）	内存安全检查,bounds,safety
+229	写时复制（COW）	COW,写时复制,cow
+230	内存映射完整（mmap）	mmap,内存映射完整
+231	repr 控制	repr,packed,align
+232	字段重排（布局优化）	字段重排,reorder
+233	位域深化	位域深化,bitfield
+234	联合显式化	联合显式化,union
+235	零大小类型（ZST）	ZST,零大小类型,zst
+236	零拷贝切片	零拷贝切片,copy,zerocopy
+237	胖指针	胖指针,fatptr
+238	布局查询（offsetof/alignof/sizeof 编译期）	offsetof,alignof,sizeof,布局查询
+239	缓存行对齐/填充显式化	缓存行对齐,填充显式化,align,cacheline
+240	C ABI 完整	ABI,abi
+241	链接模型完整	链接模型完整,link,linkar
+242	外部库绑定（C）	外部库绑定,extern,bind
+243	符号可见性控制	符号可见性控制,visibility,export,公开,私有
+244	C++ 互操作	C++,互操作,cpp
+245	异常 ABI	ABI,exception,exc
+246	动态库加载（dlopen）	dlopen,动态库加载,dynload,loadlibrary
+247	调用约定控制	调用约定控制,conv247,cdecl,stdcall,fastcall
+248	导出表控制	导出表控制,export
+249	FFI 安全标记（unsafe）	FFI,unsafe,安全标记
+250	extern 块细化	extern,块细化,refine
+251	内联汇编 asm	asm,内联汇编,inline
+252	系统调用接口（syscall）	syscall,系统调用接口,iface,interface
+253	目标架构特性检测	目标架构特性检测,arch
+254	静态库归档/链接细化	静态库归档,链接细化,refine,archive
+255	☆ 运算符重载	运算符重载,overload
+256	☆ 索引运算符重载（[]）	索引运算符重载,overload,index
+257	☆ 解引用重载（*）	解引用重载,overload_deref
+258	☆ 调用运算符重载	调用运算符重载,overload,overload_call
+259	☆ 转换运算符	转换运算符,cast,conv,overload_conv
+260	复合赋值重载（+= 等）	复合赋值重载,pluseq,compound
+261	☆ 比较运算符派生	比较运算符派生,overload_cmp
+262	☆ 范围表达式运算符（..）	范围表达式运算符,dotdot
+263	☆ 切片运算符	切片运算符,sliceop
+264	☆ 具名参数/默认参数	具名参数,默认参数,namedarg,named_arg,defaultarg,default_arg
+265	☆ 解构赋值	解构赋值,destructure,decon,destructure_assign
+266	☆ 空合并/可选链（??/?.)	空合并,nullcoal,null_coal,optchain,opt_chain
+267	原生字符串类型（长度前缀，非 char*）	char,原生字符串类型,string
+268	字符串切片（引用子串）	字符串切片,string
+269	UTF-8 编码校验（字符串合法性）	UTF-8,编码校验,string,utf8
+270	动态数组机制（Vec，内建扩容）	Vec,动态数组机制,vec
+271	哈希表机制（HashMap，内建哈希表）	HashMap,哈希表机制,hashmap
+272	切片类型机制（&[T] 统一视图）	切片类型机制,slice
+273	迭代器协议机制（容器通用遍历）	迭代器协议机制,iter
+274	字面量机制（raw/多行/插值）	raw,字面量机制,literal,rawstr,interp,多行,插值
+275	格式化机制（编译期格式检查）	格式化机制,fmt,format
+276	字符串构建器（高效拼接）	字符串构建器,string,strbuf,builder
+277	★ 作用域完整	作用域完整,scope
+278	★ 常量系统完整	常量系统完整,const
+279	★ 名称空间/模块完整	名称空间,模块完整,namespace
+280	★ 内联完整	内联完整,inline
+281	★ 属性（attribute）完整	attribute,属性
+282	★ 变参完整（varargs）	varargs,变参完整,va
+283	★ 尾逗号/语法容错	尾逗号,语法容错,trailing
+284	☆ 可见性深化	可见性深化,visibility,export,公开,私有
+285	☆ 重导出（re-export）	re-export,重导出,reexport
+286	☆ 多文件模块	多文件模块,multifile
+287	☆ 条件编译深化	条件编译深化,ifdef,cond
+288	☆ 文档注释机制	文档注释机制,doc
+289	☆ 调试信息机制（DWARF）	DWARF,调试信息机制,dwarf,debug
+290	☆ 协程栈控制	协程栈控制,coro,coroutine
+291	☆ 构建配置机制	构建配置机制,config,build,define

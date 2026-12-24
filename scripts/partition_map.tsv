@@ -1,0 +1,24 @@
+# schema: jiayan-partition-map/1
+# source: srclib_jiayan/qcc_zh.jy
+# source_lines: 56469
+# note: 9 giant functions (Top9 by lines) + gap ranges, sorted by line, cover 1..source_lines without overlap
+partition	kind	name	start_line	end_line	lines	share_pct	note
+GAP01	gap	rest-01	1	4891	4891	8.66	remainder before next giant function
+G9	giant_function	副组	4892	5545	654	1.16	top9 #9 (largest by lines)
+GAP02	gap	rest-02	5546	6326	781	1.38	remainder before next giant function
+G5	giant_function	元低	6327	8347	2021	3.58	top9 #5 (largest by lines)
+GAP03	gap	rest-03	8348	18536	10189	18.04	remainder before next giant function
+G3	giant_function	IR发节点体	18537	21971	3435	6.08	top9 #3 (largest by lines)
+GAP04	gap	rest-04	21972	23720	1749	3.10	remainder before next giant function
+G6	giant_function	原级	23721	25662	1942	3.44	top9 #6 (largest by lines)
+GAP05	gap	rest-05	25663	26421	759	1.34	remainder before next giant function
+G7	giant_function	块	26422	28306	1885	3.34	top9 #7 (largest by lines)
+GAP06	gap	rest-06	28307	28765	459	0.81	remainder before next giant function
+G1	giant_function	语句	28766	34844	6079	10.77	top9 #1 (largest by lines)
+GAP07	gap	rest-07	34845	36241	1397	2.47	remainder before next giant function
+G4	giant_function	解析	36242	39555	3314	5.87	top9 #4 (largest by lines)
+GAP08	gap	rest-08	39556	40910	1355	2.40	remainder before next giant function
+G8	giant_function	度壬	40911	41621	711	1.26	top9 #8 (largest by lines)
+GAP09	gap	rest-09	41622	43656	2035	3.60	remainder before next giant function
+G2	giant_function	码生成	43657	49428	5772	10.22	top9 #2 (largest by lines)
+GAP10	gap	rest-10	49429	56469	7041	12.47	tail remainder

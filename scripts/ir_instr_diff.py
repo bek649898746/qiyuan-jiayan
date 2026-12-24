@@ -8,6 +8,7 @@
 
 用法: python scripts/ir_instr_diff.py --cc build/brs5.exe [--files lstate.c,lapi.c] [--verbose]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -25,9 +26,9 @@ WORK = os.path.join(REPO, 'build', 'instrdiff')
 def compile_one(cc, path, out, ir):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     r = subprocess.run([cc, path, '-c', '-o', out], capture_output=True, env=env, cwd=REPO)
     return r.returncode == 0
 

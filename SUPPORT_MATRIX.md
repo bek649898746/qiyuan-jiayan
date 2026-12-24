@@ -72,7 +72,9 @@
 | 类型 | 支持 | 说明 |
 |:--|:--|:--|
 | `int` | ✅ | 32 位 |
+<!-- GEN:SEM:char_signedness:BEGIN -->
 | `char` | ✅ | **有符号**（按 x86 gcc 惯例：C11 6.2.5p15 实现定义；需无符号请显式写 `unsigned char` / `无符号 字`）|
+<!-- GEN:SEM:char_signedness:END -->
 | `short` | ✅ | 16 位，movzx/movsx 符号/零扩展 |
 | `long long` | ✅ | 64 位（nll 标记全系）|
 | `unsigned`（各宽度）| ✅ | setcc_u/逻辑右移/无符号除 |
@@ -83,9 +85,9 @@
 | `enum`/`typedef` | ✅ | |
 | `_Bool`/`bool` | ✅ | |
 | `size_t`/`uint64_t` 等 typedef | ✅ | compat_prelude.h 补齐 |
-| `volatile` | ⚠️ | 语法接受；qcc 的优化在**汇编层**（`opt_zh`，16 类 pass，不做 volatile 语义建模）⟹ 访问必然真实发生（单线程下行为正确），但无内存屏障/无原子语义（多线程 MMIO 场景需自行处理）|
-| `restrict` | ✅ | 语法接受，按普通指针处理（汇编层优化器不做别名分析，restrict 提示无观测影响，语义正确）|
-| `_Atomic` | ⚠️ | 语法接受，按普通类型处理（单线程下语义正确；无原子操作/无同步语义）|
+| `volatile` | ⚠️ | 语法接受；函数含 `易失`/`volatile`/`__volatile__` ⇒ 主源发 `; @QCCSKIP guard`，`opt_zh` 整函数跳过（volatile = guard）⟹ 访问必然真实发生；无内存屏障/无原子语义（多线程 MMIO 场景需自行处理）|
+| `restrict` | ✅ | 语法接受，按普通指针处理（restrict = ignore；暂无别名分析，不据此优化，语义正确）|
+| `_Atomic` | ⚠️ | 语法接受；函数含 `_Atomic`/`原子` ⇒ 同走 `; @QCCSKIP guard` 整函数跳过（atomic = guard）；单线程语义正确，无内存屏障/无原子语义（多线程同步需自行处理）|
 | `_Static_assert`/`static_assert` | ✅ | 编译期断言，表达式为假报错（含比较运算符求值）|
 | `_Alignof` | ✅ | C11 对齐查询（基本类型/指针=8/数组=元素对齐/struct=最大成员对齐 stypes.algn/typedef；常量求值可用，如 `_Static_assert(_Alignof(double)==8)`）|
 | `_Noreturn` | ✅ | C11 函数修饰符（前向声明/static/定义均可；函数定义 VK 循环自然跳过）|
@@ -155,8 +157,10 @@
 
 | 限制 | 现状 |
 |:--|:--|
-| char 符号性 | **有符号**，与 x86 gcc 一致（C11 6.2.5p15 实现定义）；需无符号请显式写 `unsigned char` / `无符号 字` |
-| `volatile`/`_Atomic` | 语法接受，按普通类型处理（无内存屏障/无原子语义；单线程下行为正确）|
+<!-- GEN:SEM:char_signedness_limits:BEGIN -->
+| char 符号性 | **有符号**，与 x86 gcc 一致（C11 6.2.5p15 实现定义；显式无符号请写 `unsigned char` / `无符号 字`）|
+<!-- GEN:SEM:char_signedness_limits:END -->
+| `volatile`/`_Atomic` | 语法接受；含此二词的函数整函数跳过 `opt_zh`（G1.3 `@QCCSKIP guard`）；无内存屏障/无原子语义（单线程下行为正确）|
 | `&arr[i] - &arr[j]` 指针差 | ✅ 已支持（node_psz 取址分支：&下标返回基数组元素大小；32/64 位指针差除法均正确；`(char*)` cast 显式元素大小优先于结构推断）|
 | `*(p+1)` 指针算术解引用 | ✅ 已支持（case 12 el 宽度取 node_psz(binop)；double/int/struct 元素宽度正确加载）|
 | 变参 `va_list` | ✅ | 支持（va_start/va_arg/va_end）；int/指针/double 全通（2026-08-25 step18 修复 double 取值：expr_is_double 数组名 + node_psz 复合赋值 + deref 解引用 double 标记 三修复）|

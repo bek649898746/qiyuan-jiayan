@@ -10,6 +10,7 @@
 静 整 data_rva_base = 0x2000;
 静 整 exp_code_end;  /* from qcc .布局 */
 整 exp_data_base;  /* from qcc .布局 data_base= — 非static (fix 2026-08-12) */
+整 exp_mingju = 0x1400; /* 刀2049: from qcc .布局 名聚= — 堆计数初值里的名字区起点；原硬编码 0x1100 与 qcc 的 0x1400 差 0x300 ⟹ 堆与静态区重叠 */
 整 exp_data_vsize; /* from qcc .段 — 非static (qcc 静态变量跨函数读写地址错位, 同 stc_n) (fix 2026-08-12 H2 对等) */
 整 exp_data_raw;   /* from qcc .段 */
 整 stc_n = 0; /* from qcc .堆计；非static实验：qcc 静态变量读写地址错位 */
@@ -26,7 +27,7 @@
    (乙) 固定地址引用: 目标在 .data (如堆计数器, 地址由 qcc .布局 data_base 锚定) ⟹ 只需 +缩移。
    判定依据 = qcc 自己声明的布局: 原布局下的目标偏移 落在 [码终, 码终+数据块字节) ⟹ 甲类。
    记录 tg = 原布局(未优化)下的目标偏移 = 位移槽后 原 rip 偏移 + 原始 N。 */
-静 整 rg_n = 0; 静 整 rg_at[300000]; 静 整 rg_tg[300000];
+静 整 rg_n = 0; 静 整 rg_at[300000]; 静 整 rg_tg[300000]; 静 整 rg_sm[300000]; 静 整 rg_tl[300000];
 
 /* ---- x86-64 发射器 ---- */
 静 空 b(无 字 v) { 若 (干跑) { 干跑长 = 干跑长 + 1; 返; } 若 (cp >= code_cap) { 循环 (cp >= code_cap) code_cap = code_cap * 2; 无 字 *nc = realloc(code, code_cap); 若 (nc == 0) { 输出("asm_zh: OOM at emit\n"); exit(1); } code = nc; } code[cp] = v; cp = cp + 1; } /* R599c-T10b: 补 容量检查; 干跑 计数不发 */
@@ -37,7 +38,7 @@
 /* R599c-T10b: 写 4 字节 rip 位移「占位」并登记 (位移槽位置 at, 原布局目标偏移 tg) 供事后回填。
    tail = 本指令内 位移槽 之后 还有几字节 (通常 0; 「写静字节」的 imm8 为 1)。
    cp 此刻在位移槽之后 ⟹ 原布局的 rip 偏移 = cp + tail + 缩移, 加上原始 N 即得 tg。 */
-静 空 b4r(整 d, 整 tail) { b4(0); 若 (rg_n < 300000) { rg_at[rg_n] = cp - 4; rg_tg[rg_n] = cp + tail + 缩移 + d; rg_n = rg_n + 1; } 否 { 输出("asm_zh: rip 登记表 溢出\n"); exit(1); } }
+静 空 b4r(整 d, 整 tail) { b4(0); 若 (rg_n < 300000) { rg_at[rg_n] = cp - 4; rg_tg[rg_n] = cp + tail + 缩移 + d; rg_sm[rg_n] = 缩移; rg_tl[rg_n] = tail; rg_n = rg_n + 1; } 否 { 输出("asm_zh: rip 登记表 溢出\n"); exit(1); } }
 静 空 b_at(整 pos, 整 v) { code[pos] = v & 0xff; }
 
 静 空 mov_rr64(整 d, 整 s) { rex(1, s & 8, 0, d & 8); b(0x89); modrm(3, s & 7, d & 7); }
@@ -47,7 +48,11 @@
 静 空 mov_mbrp_reg64(整 disp, 整 reg) { rex(1, reg & 8, 0, 0); b(0x89); 若 (disp < 128 && disp >= -128) { modrm(1, reg & 7, 5); b(disp); } 否 { modrm(2, reg & 7, 5); b4(disp); } }
 /* P2（ORD-20261108-146）：mov dword [rbp+disp], imm32（C7 /0；disp8 7B / disp32 10B）。 */
 静 空 mov_mbrp_imm(整 disp, 整 imm) { b(0xC7); 若 (disp < 128 && disp >= -128) { modrm(1, 0, 5); b(disp); } 否 { modrm(2, 0, 5); b4(disp); } b4(imm); }
+/* Gate 6.30: mov qword [rbp+disp], imm32 符号扩展（48 C7 /0；disp8 8B / disp32 11B）。 */
+静 空 mov_mbrp_imm64(整 disp, 整 imm) { rex(1, 0, 0, 0); b(0xC7); 若 (disp < 128 && disp >= -128) { modrm(1, 0, 5); b(disp); } 否 { modrm(2, 0, 5); b4(disp); } b4(imm); }
 静 空 mov_reg_mbrp64(整 reg, 整 disp) { rex(1, reg & 8, 0, 0); b(0x8B); 若 (disp < 128 && disp >= -128) { modrm(1, reg & 7, 5); b(disp); } 否 { modrm(2, reg & 7, 5); b4(disp); } }
+/* Gate 6.32: movsxd r64, dword [rbp+disp]（48 63 /r；取帧32 + 符号扩展 rD,rD 融合）。 */
+静 空 movsxd_reg_mbrp(整 reg, 整 disp) { rex(1, reg & 8, 0, 0); b(0x63); 若 (disp < 128 && disp >= -128) { modrm(1, reg & 7, 5); b(disp); } 否 { modrm(2, reg & 7, 5); b4(disp); } }
 静 空 mov_mrsp_reg64(整 disp, 整 reg) { rex(1, reg & 8, 0, 0); b(0x89); 若 (disp < 128 && disp >= -128) { modrm(1, reg & 7, 4); b(0x24); b(disp); } 否 { modrm(2, reg & 7, 4); b(0x24); b4(disp); } }
 静 空 mov_reg_mrsp64(整 reg, 整 disp) { rex(1, reg & 8, 0, 0); b(0x8B); 若 (disp < 128 && disp >= -128) { modrm(1, reg & 7, 4); b(0x24); b(disp); } 否 { modrm(2, reg & 7, 4); b(0x24); b4(disp); } }
 静 空 mov_eax_rip(整 d) { b(0x8B); b(0x05); b4r(d, 0); }
@@ -106,7 +111,7 @@
 静 空 jnz_rel(整 rel) { b(0x0F); b(0x85); b4(rel); }
 静 空 call_iat(整 slot) { 整 at = cp; 整 iat_off = 0; 若 (slot < 64) { iat_off = 8 + 8 * slot; } 否 { iat_off = 0x210 + 8 * (slot - 64); } b(0xFF); b(0x15); b4((data_rva_base + iat_off) - (0x1000 + at + 6)); } /* IAT1@+0x08 / IAT2@+0x50 (fix 2026-08-12: 对齐 C) */
 静 空 resolve_patches(空) { 整 i; 遍 (i = 0; i < pn; i = i + 1) { 整 t = labels[patches[i].target].pos; 整 at = patches[i].at; 若 (patches[i].is_jmp == 3) { 整 v = t - (at + 1); b_at(at, v & 0xff); } 否 { 整 v = t - (at + 4); b4_at(at, v); } } } /* 对齐 C 版 (fix 2026-08-13): 未定义标签 (如无 main 的库文件 CRT call main) 宽容解析为 0 占位, 不报错 */
-静 无 字 *sdat; 静 整 sdp, sdc;
+静 无 字 *sdat; 静 整 sdp, sdc; 静 整 源大小 = 0; /* G1.3 (2026-12-20): 输入 .asm 字节数 — sdat 按输入大小一次预分配（见 asm_assemble） */
 构 { 整 at; 整 idx; } str_patches2[16384]; 静 整 spn2; /* R599c-T10b: 2048→16384（编译器本体 STR 引用 7865） */
 静 整 str_offs2[8192]; 静 整 str_cnt2; /* R599c-T10b: 1024→8192（编译器本体 .字串 3300） */
 构 { 整 at; 整 idx; } dbl_patches2[2048]; 静 整 dpn2;
@@ -147,7 +152,7 @@
     pos = ftell(f); 循环 (pos < tf) { fputc(0, f); pos = pos + 1; } fwrite(code, 1, cp, f); pos = ftell(f); 循环 (pos < df) { fputc(0, f); pos = pos + 1; }
     /* R599c: .data 头 —— 与 编译器 直产 PE 同 布局 (heap counter@+0, IAT1 甲64@+0x08,
        IAT2 乙60@+0x210, ILT1@+0x3F8, ILT2@+0x600, desc@+0x7E8, dll 名@+0x824, hint/名@+0x83C)。 */
-    w8(f, (0x400000 + dr + 0x1100 + 4 * stc_n + 2560 + 7) & ~7); /* heap counter (对齐); R599c-T10b: 0x300 → 0x1100 (qcc 宏 `名聚`) — 原仿真少 0xE00 ⟹ .data+0 差 3584 */
+    w8(f, (0x400000 + dr + exp_mingju + 4 * stc_n + 2560 + 7) & ~7); /* heap counter (对齐); 刀2049: 名聚 由 .布局 下发（原硬编码 0x1100，比 qcc 的 0x1400 少 0x300 ⟹ 堆与静态区重叠） */
     字 *impall = "GetStdHandle\nWriteFile\nCreateFileA\nReadFile\nVirtualAlloc\nSetFilePointer\nExitProcess\nGetCommandLineA\nCreateThread\nWaitForSingleObject\nCloseHandle\nCreateFiber\nSwitchToFiber\nDeleteFiber\nConvertThreadToFiber\nLoadLibraryA\nGetProcAddress\nGetLastError\nSetLastError\nGetModuleHandleA\nGetModuleFileNameA\nGetModuleFileNameW\nFreeLibrary\nLoadLibraryW\nLoadLibraryExA\nFormatMessageA\nWideCharToMultiByte\nMultiByteToWideChar\nGetFileAttributesA\nGetFileAttributesW\nGetFileAttributesExA\nGetFileAttributesExW\nSetFileAttributesW\nCreateFileW\nDeleteFileW\nFindFirstFileW\nFindNextFileW\nFindClose\nGetFileType\nGetFileInformationByHandle\nSetFileTime\nGetLongPathNameW\nGetFullPathNameW\nGetFinalPathNameByHandleW\nGetEnvironmentStringsW\nFreeEnvironmentStringsW\nGetEnvironmentVariableW\nSetEnvironmentVariableW\nSleep\nGetSystemTimeAsFileTime\nGetProcessHeap\nHeapAlloc\nHeapFree\nCreateProcessW\nOpenProcess\nTerminateProcess\nGetCurrentProcessId\nGetVersion\nSetConsoleCtrlHandler\nGetHandleInformation\nCreatePipe\nPeekNamedPipe\nGetNamedPipeInfo\nInitializeProcThreadAttributeList\npow\natan2\nfmod\nsqrt\ncos\nsin\ntan\nacos\nasin\natan\nlog\nlog10\nexp\nfloor\nceil\nfabs\ncosh\nsinh\ntanh\n_copysign\n_hypot\nfrexp\nldexp\nmodf\n_write\n_time64\ndifftime\n_localtime64\n_gmtime64\n_mktime64\nstrftime\nclock\nasctime\nctime\nstrtok\nstrrchr\nstrnlen\nstrpbrk\nmemcmp\ntoupper\nisalnum\nisxdigit\nisspace\nrand\nsrand\nabs\nislower\nisupper\niscntrl\nisgraph\nisprint\nispunct\nlabs\natof\nstrcoll\nstrxfrm\nstrncat\nstrncpy\nstrtod\ngetenv";
     整 iatr[128];
     fseek(f, df + 0x08, 0); 遍 (i = 0; i < 65; i = i + 1) w8(f, 0);
@@ -243,6 +248,9 @@
     若 (strcmp(mn, "减") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '-' || (gp[0] >= '0' && gp[0] <= '9')) { 整 v = NUM(); 若 (d >= 0) { 若 (d >= 8) b(0x41); 若 (v >= -128 && v <= 127) { b(0x83); modrm(3, 5, d & 7); b(v & 0xff); } 否 { b(0x81); modrm(3, 5, d & 7); b4(v); } } } 否 { 整 s = RG(); 若 (d >= 0 && s >= 0) alu_rr(6, d, s); } 返 1; } /* R599c: 补 `减 r0, 1` ⟹ 83 E8 01 */
     若 (strcmp(mn, "乘") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; 整 s = RG(); 若 (d >= 0 && s >= 0) alu_rr(7, d, s); 返 1; }
     若 (strcmp(mn, "比较32") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '-' || (gp[0] >= '0' && gp[0] <= '9')) { 整 v = NUM(); 若 (d >= 0) { 若 (d >= 8) b(0x41); 若 (v >= -128 && v <= 127) { b(0x83); modrm(3, 7, d & 7); b(v & 0xff); } 否 { b(0x81); modrm(3, 7, d & 7); b4(v); } } } 否 { 整 s = RG(); 若 (d >= 0 && s >= 0) alu_rr(8, d, s); } 返 1; } /* D6: **32 位** 比较 立即数（无 REX.W）—— `比较` 的立即数形态带 REX.W（64 位），与寄存器形态（32 位）不一致；opt_zh ⑪ 需要 32 位语义 */
+    若 (strcmp(mn, "比帧立32") == 0) { MEM(); 整 disp = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 v = NUM(); 若 (v >= -128 && v <= 127) { b(0x83); 若 (disp < 128 && disp >= -128) { modrm(1, 7, 5); b(disp); } 否 { modrm(2, 7, 5); b4(disp); } b(v & 0xff); } 否 { b(0x81); 若 (disp < 128 && disp >= -128) { modrm(1, 7, 5); b(disp); } 否 { modrm(2, 7, 5); b4(disp); } b4(v); } 返 1; }
+    若 (strcmp(mn, "比帧立64") == 0) { MEM(); 整 disp = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 v = NUM(); b(0x48); 若 (v >= -128 && v <= 127) { b(0x83); 若 (disp < 128 && disp >= -128) { modrm(1, 7, 5); b(disp); } 否 { modrm(2, 7, 5); b4(disp); } b(v & 0xff); } 否 { b(0x81); 若 (disp < 128 && disp >= -128) { modrm(1, 7, 5); b(disp); } 否 { modrm(2, 7, 5); b4(disp); } b4(v); } 返 1; } /* Gate 6.52: cmp qword [rbp+disp], imm8/32 (REX.W 83/81 /7) */ /* Gate 6.46: cmp dword [rbp+disp], imm8/32 (83 /7 或 81 /7) */
+    若 (strcmp(mn, "比静立32") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); 若 (im >= -128 && im <= 127) { b(0x83); b(0x3D); b4r(v, 1); b(im & 0xff); } 否 { b(0x81); b(0x3D); b4r(v, 4); b4(im); } 返 1; } /* Gate 6.48: cmp dword [rip+disp32], imm8/32 (83/81 /7 modrm 0x3D; tail=1/4) */
     若 (strcmp(mn, "比较") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '-' || (gp[0] >= '0' && gp[0] <= '9')) { 整 v = NUM(); 若 (d >= 0) { rex(1, 0, 0, d & 8); 若 (v >= -128 && v <= 127) { b(0x83); modrm(3, 7, d & 7); b(v & 0xff); } 否 { b(0x81); modrm(3, 7, d & 7); b4(v); } } } 否 { 整 s = RG(); 若 (d >= 0 && s >= 0) alu_rr(8, d, s); } 返 1; } /* R599b: 补 `比较 rax, -1` 立即数 形态 (qcc 48 83 F8 FF) */
     若 (strcmp(mn, "测试") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 整 s = RG(); 若 (d >= 0 && s >= 0) test_rr(d, s); 返 1; } 若 (strcmp(mn, "测试64") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 整 s = RG(); 若 (d >= 0 && s >= 0) { rex(1, s & 8, 0, d & 8); b(0x85); modrm(3, s & 7, d & 7); } 返 1; } 若 (strcmp(mn, "符号扩展") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '[') { gp = gp + 1; 整 m = RG(); SK(); 若 (gp[0] == ']') gp = gp + 1; 若 (d >= 0 && m >= 0) { b(0x0F); b(0xBE); modrm(0, d & 7, m & 7); } 返 1; } 整 s = RG(); 若 (d >= 0 && s >= 0) { rex(1, d & 8, 0, s & 8); b(0x63); modrm(3, d & 7, s & 7); } 返 1; } /* R599c: `符号扩展 eax, [rax]` = movsx (qcc 站点 如此) */ /* movsxd r64,r32 (fix 2026-08-06); R599b: 原 硬写 0x48 ⟹ r8-r15 目标 编成 rbx 族 — 改 rex() 取 R/B 位 (r<8 时 逐字节 不变) */ /* movsxd r64,r32 (fix 2026-08-06) */ /* test r64 (fix 2026-08-06 %lld) */
     若 (strcmp(mn, "测试al") == 0) { b(0x84); b(0xC0); 返 1; }
@@ -438,6 +446,7 @@
     若 (strcmp(mn, "比较字节") == 0) { b(0x38); modrm(3, 2, 0); 返 1; }
     若 (strcmp(mn, "自减") == 0) { 整 r = RG(); 若 (r >= 8) b(0x41); 若 (r >= 0) { b(0xFF); modrm(3, 1, r & 7); } 返 1; }
     若 (strcmp(mn, "写字符") == 0) { mov_r12_al(); 返 1; }
+    若 (strcmp(mn, "写字符立") == 0) { SK(); 整 im = NUM(); rex(0, 0, 0, 1); b(0xC6); modrm(0, 0, 4); b(0x24); b(im & 0xFF); 返 1; } /* Gate 6.28: mov byte [r12], imm8 (41 C6 04 24 ib) */
     若 (strcmp(mn, "非负跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x89); b4(0); } 返 1; }
 若 (strcmp(mn, "非溢出跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x81); b4(0); } 返 1; } /* jno rel32 — R599c: 原 缺 此 名 ⟹ 整条 响亮 中断 */
 若 (strcmp(mn, "负跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x88); b4(0); } 返 1; } /* js rel32（P0） */
@@ -449,10 +458,17 @@
 若 (strcmp(mn, "偶跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x8B); b4(0); } 返 1; } /* jnp rel32（P0） */
     若 (strcmp(mn, "大于等跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x8D); b4(0); } 返 1; }
     若 (strcmp(mn, "小于等跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x8E); b4(0); } 返 1; }
+    若 (strcmp(mn, "低于等跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x86); b4(0); } 返 1; } /* jbe rel32（Gate 6.20: 置高 !cc 逆条件） */
     若 (strcmp(mn, "高于等跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x83); b4(0); } 返 1; }
     若 (strcmp(mn, "低于跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x82); b4(0); } 返 1; }
     若 (strcmp(mn, "高于跳") == 0) { 整 li = LR(); 若 (li >= 0) { patch_label(cp + 2, li, 1); b(0x0F); b(0x87); b4(0); } 返 1; }
     若 (strcmp(mn, "调") == 0) { SK(); 若 (strncmp(gp, "r10", 3) == 0) { gp = gp + 3; b(0x49); b(0xFF); b(0xD2); } 返 1; }
+    若 (strcmp(mn, "调64") == 0) { SK(); 整 存 = 0; 若 (gp[0] == '[') 存 = 1; 整 r = RG(); 若 (r >= 0) { 若 (存) { 若 (r == 4) { b(0xFF); modrm(0, 2, 4); b(0x24); } 否 若 (r == 5) { b(0xFF); modrm(1, 2, 5); b(0x00); } 否 若 (r == 12) { b(0x41); b(0xFF); modrm(0, 2, 4); b(0x24); } 否 若 (r == 13) { b(0x41); b(0xFF); modrm(1, 2, 5); b(0x00); } 否 若 (r >= 8) { b(0x41); b(0xFF); modrm(0, 2, r & 7); } 否 { b(0xFF); modrm(0, 2, r & 7); } } 否 { 若 (r >= 8) b(0x41); b(0xFF); modrm(3, 2, r & 7); } } 返 1; } /* Gate 6.41/6.42: call rN (mod=11) / call qword ptr [rN] (mod=00 reg=010) */
+    若 (strcmp(mn, "调静64") == 0) { RIPS(); 整 v = mem_result; b(0xFF); b(0x15); b4r(v, 0); 返 1; } /* Gate 6.42: call qword ptr [rip+disp32] (FF 15 disp32) */
+    若 (strcmp(mn, "调帧64") == 0) { MEM(); 整 v = mem_result; b(0xFF); 若 (v < 128 && v >= -128) { modrm(1, 2, 5); b(v); } 否 { modrm(2, 2, 5); b4(v); } 返 1; } /* Gate 6.42: call qword ptr [rbp+disp] (FF /2) */
+    若 (strcmp(mn, "压帧64") == 0) { MEM(); 整 v = mem_result; b(0xFF); 若 (v < 128 && v >= -128) { modrm(1, 6, 5); b(v); } 否 { modrm(2, 6, 5); b4(v); } 返 1; } /* Gate 6.44: push qword ptr [rbp+disp] (FF /6) */
+    若 (strcmp(mn, "压静64") == 0) { RIPS(); 整 v = mem_result; b(0xFF); b(0x35); b4r(v, 0); 返 1; } /* Gate 6.44: push qword ptr [rip+disp32] (FF 35 disp32) */
+    若 (strcmp(mn, "压栈64") == 0) { SK(); 若 (gp[0] == '[') gp = gp + 1; 整 r = RG(); 若 (r >= 0) { 若 (r == 4 || r == 12) { 若 (r >= 8) b(0x41); b(0xFF); modrm(0, 6, r & 7); b(0x24); } 否 若 (r == 5 || r == 13) { 若 (r >= 8) b(0x41); b(0xFF); modrm(1, 6, r & 7); b(0x00); } 否 { 若 (r >= 8) b(0x41); b(0xFF); modrm(0, 6, r & 7); } } SK(); 若 (gp[0] == ']') gp = gp + 1; 返 1; } /* Gate 6.44: push qword ptr [rN] (FF /6 mod=00) */
     若 (strcmp(mn, "零扩展空") == 0) { SK(); 若 (strncmp(gp, "eax", 3) == 0) { b(0x40); b(0x0F); b(0xB6); b(0xC0); } 否 { b(0x40); b(0x0F); b(0xB6); b(0xD2); } 返 1; }
     返 0;
 }
@@ -462,10 +478,12 @@
     若 (strcmp(mn, "取址") == 0) { SK(); 整 r = RG(); 若 (r >= 0) { 若 (gp[0] == ',' || gp[0] == '[') gp = gp + 1; MEM(); 整 v = mem_result; 若 (mem_base == 4) lea_r_mrsp(r, v); 否 lea_r_mr(r, mem_base, v); } 返 1; }
     若 (strcmp(mn, "取帧址") == 0) { SK(); 整 r = RG(); 若 (r >= 0) { 若 (gp[0] == ',' || gp[0] == '[') gp = gp + 1; MEM(); 整 v = mem_result; lea_r_mbrp(r, v); } 返 1; }
     若 (strcmp(mn, "取静址") == 0) { SK(); 若 (gp[0] == 'r') gp = gp + 3; SK(); 若 (gp[0] == ',') gp = gp + 1; RIPS(); 整 v = mem_result; lea_rax_rip(v); 返 1; }
-    若 (strcmp(mn, "取静32") == 0) { SK(); 若 (strncmp(gp, "eax", 3) == 0) gp = gp + 3; SK(); 若 (gp[0] == ',') gp = gp + 1; RIPS(); 整 v = mem_result; mov_eax_rip(v); 返 1; }
-    若 (strcmp(mn, "取静64") == 0) { SK(); 若 (strncmp(gp, "rax", 3) == 0) gp = gp + 3; SK(); 若 (gp[0] == ',') gp = gp + 1; RIPS(); 整 v = mem_result; mov_rax_rip64(v); 返 1; }
+    若 (strcmp(mn, "取静32") == 0) { SK(); 整 d7 = -1; 若 (strncmp(gp, "eax", 3) == 0) { gp = gp + 3; d7 = 0; } 否 { d7 = RG(); } SK(); 若 (gp[0] == ',') gp = gp + 1; RIPS(); 整 v = mem_result; 若 (d7 >= 0) { 若 (d7 == 0) mov_eax_rip(v); 否 { 若 (d7 >= 8) rex(0, 8, 0, 0); b(0x8B); b(0x05 | ((d7 & 7) << 3)); b4r(v, 0); } } 返 1; } /* Gate 6.50: mov r32, [rip+disp32] (取静32 目的寄存器泛化) */
+    若 (strcmp(mn, "取静64") == 0) { SK(); 整 d7 = -1; 若 (strncmp(gp, "rax", 3) == 0) { gp = gp + 3; d7 = 0; } 否 { d7 = RG(); } SK(); 若 (gp[0] == ',') gp = gp + 1; RIPS(); 整 v = mem_result; 若 (d7 >= 0) { 若 (d7 == 0) mov_rax_rip64(v); 否 { rex(1, d7 & 8, 0, 0); b(0x8B); b(0x05 | ((d7 & 7) << 3)); b4r(v, 0); } } 返 1; } /* Gate 6.47: mov rN, [rip+disp32] (取静64 目的寄存器泛化) */
     若 (strcmp(mn, "存静64") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; mov_rip_rax64(v); 返 1; }
     若 (strcmp(mn, "存静32") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; mov_rip_eax(v); 返 1; }
+    若 (strcmp(mn, "存静立32") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); b(0xC7); b(0x05); b4r(v, 4); b4(im); 返 1; } /* Gate 6.27: mov dword [rip+disp], imm32 (C7 05 disp32 imm32) */
+    若 (strcmp(mn, "存静立64") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); rex(1, 0, 0, 0); b(0xC7); b(0x05); b4r(v, 4); b4(im); 返 1; } /* Gate 6.27: mov qword [rip+disp], imm32 sign-ext (48 C7 05 disp32 imm32) */
 若 (strcmp(mn, "存静字节") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); b(0xC6); b(0x05); b4r(v, 1); b(im & 0xFF); 返 1; } /* mov byte [rip+disp], imm8（fix 2026-08-05） */
     若 (strcmp(mn, "取值") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '[') gp = gp + 1; 整 m = RG(); 若 (r >= 0 && m >= 0) mov_reg_mreg(r, m); 返 1; }
     若 (strcmp(mn, "取32") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '[') gp = gp + 1; 整 m = RG(); SK(); 整 dv = 0; 整 hd = 0; 若 (gp[0] == '+') gp = gp + 1; 若 (gp[0] == '-' || (gp[0] >= '0' && gp[0] <= '9')) { hd = 1; dv = NUM(); } SK(); 若 (gp[0] == ']') gp = gp + 1; 若 (r >= 0 && m >= 0) { 若 (hd) { 若 (r >= 8 || m >= 8) b(0x40 | ((r >= 8) ? 4 : 0) | ((m >= 8) ? 1 : 0)); b(0x8B); 若 (dv < 128 && dv >= -128) { modrm(1, r & 7, m & 7); b(dv); } 否 { modrm(2, r & 7, m & 7); b4(dv); } } 否 mov_reg_mreg(r, m); } 返 1; }
@@ -475,7 +493,9 @@
     若 (strcmp(mn, "取帧64") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; MEM(); 整 v = mem_result; 若 (r >= 0) mov_reg_mbrp64(r, v); 返 1; }
     若 (strcmp(mn, "存帧32") == 0) { MEM(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 r = RG(); mov_mbrp_reg(v, r); 返 1; }
     若 (strcmp(mn, "存帧立32") == 0) { MEM(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); mov_mbrp_imm(v, im); 返 1; }
+    若 (strcmp(mn, "存帧立64") == 0) { MEM(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 im = NUM(); mov_mbrp_imm64(v, im); 返 1; } /* Gate 6.30: 存帧立64 = 48 C7 /0 disp imm32 sign-ext */
     若 (strcmp(mn, "取帧32") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; MEM(); 整 v = mem_result; 若 (r >= 0) mov_reg_mbrp(r, v); 返 1; }
+    若 (strcmp(mn, "取帧符32") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; MEM(); 整 v = mem_result; 若 (r >= 0) movsxd_reg_mbrp(r, v); 返 1; } /* Gate 6.32: movsxd r64, dword [rbp+disp] */
     若 (strcmp(mn, "存栈64") == 0) { MEM(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 r = RG(); mov_mrsp_reg64(v, r); 返 1; }
     若 (strcmp(mn, "取栈64") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; MEM(); 整 v = mem_result; 若 (r >= 0) mov_reg_mrsp64(r, v); 返 1; }
     若 (strcmp(mn, "存栈32") == 0) { MEM(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; 整 r = RG(); 若 (r >= 0) { rex(0, r & 8, 0, 0); b(0x89); 若 (v < 128 && v >= -128) { modrm(1, r & 7, 4); b(0x24); b(v); } 否 { modrm(2, r & 7, 4); b(0x24); b4(v); } } 返 1; }
@@ -520,6 +540,33 @@
     若 (strcmp(mn, "块复制") == 0) { b(0xF3); b(0xA4); 返 1; }
     若 (strcmp(mn, "除") == 0) { SK(); 整 r = RG(); 若 (r >= 0) { b(0x99); b(0xF7); modrm(3, 7, r & 7); } 返 1; }
     若 (strcmp(mn, "整转浮64") == 0) { SK(); 整 x = 0; 若 (strncmp(gp, "xmm1", 4) == 0) { x = 1; gp = gp + 4; } 否 若 (strncmp(gp, "xmm0", 4) == 0) gp = gp + 4; b(0xF2); b(0x48); b(0x0F); b(0x2A); modrm(3, x, 0); 返 1; } /* cvtsi2sd xmmN, rax — R599c: 原 恒 C0 */
+    若 (strcmp(mn, "整转浮无64") == 0) { /* R4-D4/R1: unsigned long long (rax) → double (xmm0); 不改 rax (r10 暂存/恢复) */
+        b(0x49); b(0x89); b(0xC2); b(0x48); b(0x89); b(0xC2); b(0x48); b(0xD1); b(0xEA);
+        b(0x48); b(0x89); b(0xC1); b(0x83); b(0xE1); b(0x01); b(0x48); b(0x09); b(0xCA);
+        b(0x48); b(0x89); b(0xD0); b(0xF2); b(0x48); b(0x0F); b(0x2A); b(0xC0);
+        b(0xF2); b(0x0F); b(0x10); b(0xC8); b(0xF2); b(0x0F); b(0x58); b(0xC1);
+        b(0x4C); b(0x89); b(0xD0);
+        返 1;
+    }
+    若 (strcmp(mn, "深利尾2") == 0) { /* R4-D3: 结构体块拷 2 字节尾: mov cx,[rax]; mov [rbx],cx; add rax,2; add rbx,2 */
+        b(0x66); b(0x8B); b(0x08); b(0x66); b(0x89); b(0x0B);
+        b(0x48); b(0x83); b(0xC0); b(0x02); b(0x48); b(0x83); b(0xC3); b(0x02);
+        返 1;
+    }
+    若 (strcmp(mn, "深利尾1") == 0) { /* R4-D3: 结构体块拷 1 字节尾: mov cl,[rax]; mov [rbx],cl */
+        b(0x8A); b(0x08); b(0x88); b(0x0B);
+        返 1;
+    }
+    若 (strcmp(mn, "浮转整无64") == 0) { /* R4-D4/R1: double (xmm0) → unsigned long long (rax); 2^63 边界无分支 (xmm2/xmm3 临时) */
+        b(0x49); b(0xB9); b(0x00); b(0x00); b(0x00); b(0x00); b(0x00); b(0x00); b(0xE0); b(0x43);
+        b(0x66); b(0x49); b(0x0F); b(0x6E); b(0xD1); b(0x66); b(0x0F); b(0x28); b(0xD8);
+        b(0xF2); b(0x0F); b(0x5C); b(0xDA); b(0xF2); b(0x48); b(0x0F); b(0x2C); b(0xD0);
+        b(0xF2); b(0x48); b(0x0F); b(0x2C); b(0xCB);
+        b(0x49); b(0xB9); b(0x00); b(0x00); b(0x00); b(0x00); b(0x00); b(0x00); b(0x00); b(0x80);
+        b(0x48); b(0x89); b(0xC8); b(0x4C); b(0x09); b(0xC8); b(0x4C); b(0x39); b(0xCA);
+        b(0x48); b(0x0F); b(0x44); b(0xD0); b(0x48); b(0x89); b(0xD0);
+        返 1;
+    }
     若 (strcmp(mn, "符号扩展64字节") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (gp[0] == '[') { gp = gp + 1; 整 m = RG(); SK(); 若 (gp[0] == ']') gp = gp + 1; 若 (d >= 0 && m >= 0) { b(0x48); b(0x0F); b(0xBE); modrm(0, d & 7, m & 7); } } 返 1; }
     若 (strcmp(mn, "存静8") == 0) { RIPS(); 整 v = mem_result; b(0x88); b(0x05); b4r(v, 0); 返 1; } /* 深未: 移动 字节 [rip+位移], 累加低 */
     若 (strcmp(mn, "存静16") == 0) { RIPS(); 整 v = mem_result; b(0x66); b(0x89); b(0x05); b4r(v, 0); 返 1; } /* 终六: 移动 字 [rip+位移], ax */
@@ -527,6 +574,7 @@
     若 (strcmp(mn, "取静符8") == 0) { RIPS(); 整 v = mem_result; b(0x0F); b(0xBE); b(0x05); b4r(v, 0); 返 1; } /* 间三: 符号扩展 首子, 字节 [rip+位移] */
     若 (strcmp(mn, "取静零16") == 0) { RIPS(); 整 v = mem_result; b(0x66); b(0x0F); b(0xB7); b(0x05); b4r(v, 0); 返 1; } /* 原双: 零扩展 首子, 字 [rip+位移] */
     若 (strcmp(mn, "取静符16") == 0) { RIPS(); 整 v = mem_result; b(0x66); b(0x0F); b(0xBF); b(0x05); b4r(v, 0); 返 1; } /* 当肆: 符号扩展 首子, 字 [rip+位移] */
+    若 (strcmp(mn, "取静符32") == 0) { RIPS(); 整 v = mem_result; rex(1, 0, 0, 0); b(0x63); b(0x05); b4r(v, 0); 返 1; } /* Gate 6.32: movsxd rax, dword [rip+位移] */
     若 (strcmp(mn, "乘32双") == 0) { SK(); 整 d = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; 整 s = RG(); 若 (d >= 0 && s >= 0) { rex(0, s & 8, 0, d & 8); b(0x0F); b(0xAF); modrm(3, d & 7, s & 7); } 返 1; } /* 上柒: 乘 r11d, r9d (两 操作数 imul) */
     若 (strcmp(mn, "移即") == 0) { SK(); 整 r = RG(); SK(); 若 (gp[0] == ',') gp = gp + 1; 整 v = NUM(); 若 (r >= 8) b(0x41); 若 (r >= 0) { b(0xB8 | (r & 7)); b4(v); } 返 1; } /* 内壹一: 移动 r9d, 立即数 (41 B9 imm32) */
     输出("[ERR] asm_zh: unknown instruction '%s' at line %d\n", mn, line_no); exit(1); /* fix 2026-08-05：未知助记符原静默丢弃 → 产物坏 exe */ 返 0;
@@ -539,6 +587,7 @@
     若 (strcmp(mn, "浮取静") == 0) { SK(); 若 (strncmp(gp, "xmm0", 4) == 0) gp = gp + 4; SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (strncmp(gp, "[rip+DBL", 8) == 0) { gp = gp + 8; 整 di = NUM(); 若 (dpn2 < 2048) { b(0xF2); b(0x0F); b(0x10); b(0x05); b4(0); dbl_patches2[dpn2].at = cp - 4; dbl_patches2[dpn2].idx = di; dpn2 = dpn2 + 1; } } 否 { RIPS(); 整 v = mem_result; b(0xF2); b(0x0F); b(0x10); b(0x05); b4r(v, 0); } 返 1; }
     若 (strcmp(mn, "浮存静") == 0) { RIPS(); 整 v = mem_result; SK(); 若 (gp[0] == ',') gp = gp + 1; b(0xF2); b(0x0F); b(0x11); b(0x05); b4r(v, 0); 返 1; }
     若 (strcmp(mn, "浮取帧") == 0) { SK(); 整 rg = 0; 若 (strncmp(gp, "xmm1", 4) == 0) { rg = 1; gp = gp + 4; } 否 若 (strncmp(gp, "xmm0", 4) == 0) { gp = gp + 4; } SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); mem_result = 0; 若 (gp[0] == '[') { gp = gp + 1; SK(); RG(); SK(); 整 sign = 1; 若 (gp[0] == '+') gp = gp + 1; 否 若 (gp[0] == '-') { sign = -1; gp = gp + 1; } mem_result = NUM() * sign; SK(); 若 (gp[0] == ']') gp = gp + 1; } b(0xF2); b(0x0F); b(0x10); 若 (mem_result < 128 && mem_result >= -128) { modrm(1, rg, 5); b(mem_result); } 否 { modrm(2, rg, 5); b4(mem_result); } 返 1; }
+    若 (strcmp(mn, "单取帧") == 0) { SK(); /* G1.3 (2026-12-20): qcc 载单帧 文本 `单取帧 xmm0, [rbp+位移]` == movss xmm0,[rbp+d] + cvtss2sd xmm0,xmm0 (与 qcc 发字节 逐字节同: F3 0F 10 modrm / F3 0F 5A C0) */ 若 (strncmp(gp, "xmm0", 4) == 0) gp = gp + 4; SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 整 v = 0; 若 (gp[0] == '[') { gp = gp + 1; SK(); RG(); SK(); 整 sg = 1; 若 (gp[0] == '+') gp = gp + 1; 否 若 (gp[0] == '-') { sg = -1; gp = gp + 1; } v = NUM() * sg; SK(); 若 (gp[0] == ']') gp = gp + 1; } b(0xF3); b(0x0F); b(0x10); 若 (v < 128 && v >= -128) { modrm(1, 0, 5); b(v); } 否 { modrm(2, 0, 5); b4(v); } b(0xF3); b(0x0F); b(0x5A); b(0xC0); 返 1; }
     若 (strcmp(mn, "浮存帧") == 0) { 整 v = 0; SK(); 若 (gp[0] == '[') { gp = gp + 1; SK(); RG(); SK(); 整 sign = 1; 若 (gp[0] == '+') gp = gp + 1; 否 若 (gp[0] == '-') { sign = -1; gp = gp + 1; } v = NUM() * sign; SK(); 若 (gp[0] == ']') gp = gp + 1; } SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 整 rg = 0; 若 (strncmp(gp, "xmm1", 4) == 0) { rg = 1; gp = gp + 4; } 否 若 (strncmp(gp, "xmm2", 4) == 0) { rg = 2; gp = gp + 4; } 否 若 (strncmp(gp, "xmm3", 4) == 0) { rg = 3; gp = gp + 4; } 否 若 (strncmp(gp, "xmm0", 4) == 0) { gp = gp + 4; } b(0xF2); b(0x0F); b(0x11); 若 (v < 128 && v >= -128) { modrm(1, rg, 5); b(v); } 否 { modrm(2, rg, 5); b4(v); } 返 1; }
     若 (strcmp(mn, "浮移") == 0) { SK(); 若 (strncmp(gp, "xmm1", 4) == 0) { gp = gp + 4; SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); movsd_xmm1_xmm0(); } 否 若 (strncmp(gp, "xmm0", 4) == 0) { gp = gp + 4; SK(); 若 (gp[0] == ',') gp = gp + 1; SK(); 若 (strncmp(gp, "xmm1", 4) == 0) { gp = gp + 4; movsd_xmm0_xmm1(); } 否 movsd_xmm1_xmm0(); } 返 1; }
     若 (strcmp(mn, "浮加") == 0) { addsd_xmm0_xmm1(); 返 1; }
@@ -560,10 +609,12 @@
 静 整 data_dispatch(字 *mn) {
 若 (strcmp(mn, ".浮点原") == 0) { SK(); 整 lo4 = NUM(); SK(); 整 hi4 = NUM(); 若 (sdp >= 8) { sdat[sdp-8] = lo4 & 0xff; sdat[sdp-7] = (lo4 >> 8) & 0xff; sdat[sdp-6] = (lo4 >> 16) & 0xff; sdat[sdp-5] = (lo4 >> 24) & 0xff; sdat[sdp-4] = hi4 & 0xff; sdat[sdp-3] = (hi4 >> 8) & 0xff; sdat[sdp-2] = (hi4 >> 16) & 0xff; sdat[sdp-1] = (hi4 >> 24) & 0xff; } 返 1; }
 若 (strcmp(mn, ".浮点") == 0) { 循环 (sdp % 8 != 0) { 若 (sdp >= sdc - 4) { sdc = sdc + 256; sdat = realloc(sdat, sdc); } sdat[sdp] = 0; sdp = sdp + 1; } 若 (dbl_cnt2 < 1024) { dbl_offs2[dbl_cnt2] = sdp; dbl_cnt2 = dbl_cnt2 + 1; } SK(); 双 v = 0; 整 sign = 1; 若 (gp[0] == '-') { sign = -1; gp = gp + 1; } 循环 (gp[0] >= '0' && gp[0] <= '9') { v = v * 10 + (gp[0] - '0'); gp = gp + 1; } 若 (gp[0] == '.') { gp = gp + 1; 双 fr = 0; 双 sc = 1; 循环 (gp[0] >= '0' && gp[0] <= '9') { fr = fr * 10 + (gp[0] - '0'); sc = sc * 10; gp = gp + 1; } v = v + fr / sc; } /* fix 2026-08-06: 整数累加+单次除法，消除 fr*=0.1 累积误差（与 qcc fp_parse 同构） */ v = v * sign; 无 字 *db = (无 字 *)&v; 整 k; 遍 (k = 0; k < 8; k = k + 1) { 若 (sdp >= sdc - 4) { sdc = sdc + 256; sdat = realloc(sdat, sdc); } sdat[sdp] = db[k]; sdp = sdp + 1; } 返 1; }
+若 (strcmp(mn, ".对齐") == 0) { SK(); 若 (干跑) { 输出("[ERR] asm_zh: .对齐 不可在 .删/.增 实测通道\n"); exit(1); } 整 al = NUM(); 若 (al < 1) 返 1; 若 (al > 4096) { 输出("[ERR] asm_zh: .对齐 粒度 过大 (%d)\n", al); exit(1); } 整 pdn = (al - (cp % al)) % al; 若 (pdn > 0) { 整 kk = 0; 循环 (kk < pdn) { b(0x90); kk = kk + 1; } 缩移 = 缩移 - pdn; 缩移实 = 缩移实 - pdn; } 返 1; } /* Gate 6.16 环对齐: 以 0x90 填到 cp % al == 0；少缩 pdn 字节 ⟹ 布局/rip 记账同步 */
 若 (strcmp(mn, ".缩总") == 0) { SK(); 缩总 = NUM(); 返 1; } /* R599c-T10b: 文报通道总量（pass1 收集; pass2 作交叉校验） */
 若 (strcmp(mn, ".缩") == 0) { SK(); 整 dv = NUM(); 缩移 = 缩移 + dv; 缩移文 = 缩移文 + dv; 返 1; } /* R599c-T10b: opt_zh 文报通道标记 */
 若 (strcmp(mn, ".堆计") == 0) { stc_n = NUM(); 返 1; } /* 直写：qcc 丢"局部v→全局"赋值，改用 NUM() 直返 */
-若 (strcmp(mn, ".布局") == 0) { SK(); 若 (strncmp(gp, "code_end=", 9) == 0) { gp = gp + 9; exp_code_end = NUM(); } 否 若 (strncmp(gp, "码终=", 7) == 0) { gp = gp + 7; exp_code_end = NUM(); } SK(); 若 (strncmp(gp, "data_base=0x", 12) == 0) { gp = gp + 10; exp_data_base = NUM(); } 返 1; } /* fix 2026-08-12: 解析 data_base (data_base= 10 字符 + 保留 0x) */
+若 (strcmp(mn, ".字节") == 0) { SK(); 整 vb = NUM(); b(vb & 0xFF); 返 1; } /* 刀2048（2026-12-08）：手写固定机器码块的文本逃生舱 —— 原样发出该字节，保证 -S 文本与机器码同源 */
+若 (strcmp(mn, ".布局") == 0) { SK(); 若 (strncmp(gp, "code_end=", 9) == 0) { gp = gp + 9; exp_code_end = NUM(); } 否 若 (strncmp(gp, "码终=", 7) == 0) { gp = gp + 7; exp_code_end = NUM(); } SK(); 若 (strncmp(gp, "data_base=0x", 12) == 0) { gp = gp + 10; exp_data_base = NUM(); } SK(); 若 (strncmp(gp, "名聚=0x", 9) == 0) { gp = gp + 7; exp_mingju = NUM(); } 返 1; } /* 刀2049: 解析 名聚 (堆计数初值) — UTF-8 名聚= 6 字节 + 保留 0x */
 若 (strcmp(mn, ".段") == 0) { SK(); 若 (strncmp(gp, "data_vsize=0x", 13) == 0) { gp = gp + 11; exp_data_vsize = NUM(); SK(); } 否 若 (strncmp(gp, "缓粗=0x", 9) == 0) { gp = gp + 7; exp_data_vsize = NUM(); SK(); } 若 (strncmp(gp, "data_raw=0x", 11) == 0) { gp = gp + 9; exp_data_raw = NUM(); SK(); } 返 1; } /* fix 2026-08-12 H2 对等: data_vsize= 11 字符 + 保留 0x 给 NUM */
     返 0;
 }
@@ -576,7 +627,12 @@
     dpn2 = 0; dbl_cnt2 = 0; 遍 (i = 0; i < 1024; i = i + 1) dbl_offs2[i] = 0;
     cp = 0; pn = 0; ln = 0; 缩移 = 0; rg_n = 0; 缩移文 = 0; 缩移实 = 0; 替下一个 = 0; /* R599c-T10b: 两通道记账/rip 登记 每遍 重置 */
     遍 (i = 0; i < 1048576; i = i + 1) lh[i] = 0; /* R599c-T10b: 清 标签哈希（替代 原 labels[16384] 逐项清名） */
-    sdc = 256; sdat = malloc(sdc); sdp = 0;
+    /* G1.3 (2026-12-20): sdat 长度上限 = 输入文本（每个 .字串/.浮点/.字节 输出字节 ≤ 其输入行字节），
+       一次预分配 `源大小 + 1MiB` ⟹ 消除每 256 字节一次的数千次 realloc 复制与中途搬移（实测主源 -S 文本在
+       sdat 约 441KB 处 realloc 后崩溃 0xC0000005）。下方扩容分支保留作兜底（输入异常时）。 */
+    sdc = 源大小 + 1048576; 若 (sdc < 65536) sdc = 65536;
+    sdat = malloc(sdc); 若 (sdat == 0) { 输出("asm_zh: OOM at sdat init (%d)\n", sdc); exit(1); }
+    sdp = 0;
     gp = src;
     line_no = 1; /* fix 2026-08-05：错误行号（全局；每次 asm_assemble 重置） */
     while (gp[0] != 0) {
@@ -586,7 +642,8 @@
         若 (gp[0] == ':') {
             整 hasq = 0; 整 hsp = 0; 常 字 *qc = ls; 循环 (qc < gp) { 若 (qc[0] == '"') hasq = 1; 若 (qc[0] == ' ' || qc[0] == '\t') hsp = 1; qc = qc + 1; }
             若 (hasq == 0 && hsp == 0) {
-                整 len = (gp - ls); 若 (len > 0 && len < 32 && ln < 600000) { 字 n[32]; 整 k; 遍 (k = 0; k < len; k = k + 1) n[k] = ls[k]; n[len] = 0; 整 li = LF(n); 若 (li < 0) { strcpy(labels[ln].name, n); labels[ln].pos = cp; labels[ln].defined = 1; labels[ln].line = line_no; lhins(ln); li = ln; ln = ln + 1; } 否 { labels[li].pos = cp; labels[li].defined = 1; } }
+                整 len = (gp - ls); 若 (len > 0 && len < 32 && ln < 600000) { 字 n[32]; 整 k; 遍 (k = 0; k < len; k = k + 1) n[k] = ls[k]; n[len] = 0;
+                    整 li = LF(n); 若 (li < 0) { strcpy(labels[ln].name, n); labels[ln].pos = cp; labels[ln].defined = 1; labels[ln].line = line_no; lhins(ln); li = ln; ln = ln + 1; } 否 { labels[li].pos = cp; labels[li].defined = 1; } 若 (取环境("QCC_DBG_LAB")) 输出到文件(错误流, "[LGET] %s cp=%d line=%d\n", n, cp, line_no); } /* 刀2048: 标签实测位置探针（与 qcc [LSET] 对账；-S 文本与机器码必须同源，本探针即审计入口） */
                 gp = gp + 1; 循环 (gp[0] != 0 && gp[0] != '\n') gp = gp + 1; 若 (gp[0] == '\n') { gp = gp + 1; line_no = line_no + 1; } 续;
             }
         }
@@ -616,8 +673,10 @@
         } 否 若 (strcmp(mn, ".替") == 0) {
             替下一个 = 1;
         } 否 {
+            整 rg新0 = rg_n;   /* Gate 6.27 根治：`.替` 行内新登记的 rip 项在 缩移 扣完替换体长后需同步修正 rg_tg */
             若 (dispatch4(mn) == 0) { 若 (data_dispatch(mn) == 0) { 若 (dispatch1(mn) == 0) { 若 (dispatch2(mn) == 0) { dispatch3(mn); } } } }
-            若 (替下一个) { 若 (cp >= cpb) { 缩移 = 缩移 - (cp - cpb); 缩移实 = 缩移实 - (cp - cpb); } 否 { 输出("[ERR] asm_zh: .替 之后发生了回退\n"); exit(1); } 替下一个 = 0; }
+            若 (取环境("QCC_DBG_EMIT")) 输出到文件(错误流, "[EMIT] line=%d cp0=%d cp1=%d mn=%s\n", line_no, cpb, cp, mn); /* 刀2048: 逐指令位置探针（与 qcc [SITE] 对账） */
+            若 (替下一个) { 若 (cp >= cpb) { 缩移 = 缩移 - (cp - cpb); 缩移实 = 缩移实 - (cp - cpb); 循环 (rg新0 < rg_n) { rg_tg[rg新0] = rg_tg[rg新0] - (cp - cpb); rg_sm[rg新0] = 缩移; rg新0 = rg新0 + 1; } } 否 { 输出("[ERR] asm_zh: .替 之后发生了回退\n"); exit(1); } 替下一个 = 0; }
             若 (emit_data && cp == cpb && sdp == cpb_sdp && mn[0] != '.') { 输出("[NOEMIT] %s at line %d\n", mn, line_no); }
         }
         循环 (gp[0] != 0 && gp[0] != '\n') gp = gp + 1; 若 (gp[0] == '\n') { gp = gp + 1; line_no = line_no + 1; }
@@ -640,9 +699,11 @@
         整 cend = cp; 整 i6; 遍 (i6 = 0; i6 < rg_n; i6 = i6 + 1) {
             整 at = rg_at[i6]; 整 tg = rg_tg[i6]; 整 dp;
             若 (exp_code_end > 0 && tg >= exp_code_end && tg < exp_code_end + sdp) {
-                dp = (cend + (tg - exp_code_end)) - at - 4; /* 甲: 数据块引用 — 目标随代码区终点下移 ⟹ 用实际落点 */
+                dp = (cend + (tg - exp_code_end)) - at - 4 - rg_tl[i6]; /* 甲: 数据块引用 — 目标随代码区终点下移 ⟹ 用实际落点（Gate 6.27: disp 后还有 imm 等 tail 字节） */
+                若 (取环境("QCC_DBG_RIP") && tg >= 0x1800000) 输出到文件(错误流, "[RIP] 甲 at=%d tg=%d sm=%d cend=%d ece=%d sdp=%d dp=%d\n", at, tg, rg_sm[i6], cend, exp_code_end, sdp, dp);
             } 否 {
-                dp = tg - at - 4;                            /* 乙: 固定地址 — 目标不动, 只有 rip 前移 ⟹ dp = 原 dp + 缩移 */
+                dp = tg - at - 4 - rg_tl[i6];                /* 乙: 固定地址 — 目标不动, 只有 rip 前移 ⟹ dp = 原 dp + 缩移（Gate 6.27: 减 tail） */
+                若 (取环境("QCC_DBG_RIP") && tg >= 0x1800000) 输出到文件(错误流, "[RIP] 乙 at=%d tg=%d sm=%d cend=%d ece=%d sdp=%d dp=%d\n", at, tg, rg_sm[i6], cend, exp_code_end, sdp, dp);
             }
             b4_at(at, dp);
         }
@@ -679,7 +740,7 @@
     若 (inf == 0) { 输出("Usage: asm_zh input.asm [-o out.exe]\n"); 返 1; }
     FILE *fi = fopen(inf, "rb"); 若 (fi == 0) { 输出("Cannot open %s\n", inf); 返 1; }
     fseek(fi, 0, 2); 整 sz = ftell(fi); fseek(fi, 0, 0);
-    字 *src = malloc(sz + 1); fread(src, 1, sz, fi); src[sz] = 0; fclose(fi);
+    字 *src = malloc(sz + 1); fread(src, 1, sz, fi); src[sz] = 0; fclose(fi); 源大小 = sz;
     code = malloc(0x400000); 若 (code == 0) { 输出("asm_zh: OOM at init\n"); 返 1; } cp = 0;
     整 r = asm_assemble(src, 0x2000, 0);
     若 (r < 0) { 输出("Assembly failed\n"); free(src); free(code); 返 1; }

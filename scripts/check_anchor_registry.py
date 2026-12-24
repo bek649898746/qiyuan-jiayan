@@ -14,7 +14,7 @@
   (3) 盘上每个 `scripts/feat*.c` 要么在闸内，要么在 `EXCLUDED` 显式排除表（附理由）
   (4) `EXCLUDED` 表不腐坏：表里的锚不得同时在闸内、也不得已从盘上消失
   (5) `scripts/gate_baselines.json` 的 `gates.zh_feat.anchor_count` == `len(CORE_FEAT)`
-      （该文件由 `memory/atlas/tools/gen_entry.py` 生成，`build_zh.ps1` 末尾自动重跑）
+      （该文件由 `scripts/gen_entry.py` 生成，`build_zh.ps1` 末尾自动重跑）
   (6) README 顶部 `GEN:STATUS` 块里的「特性锚」数字 == 现算值（由 `gen_readme_status.ps1` 生成）
 
 用法:
@@ -101,7 +101,7 @@ def check_baselines(reg):
     except Exception as e:
         return ['gate_baselines.json 读不出 zh_feat.anchor_count: %r' % (e,)]
     if got != reg['n_entries']:
-        return ['gate_baselines zh_feat.anchor_count=%r ≠ len(CORE_FEAT)=%d ⟹ 重跑 gen_entry.py'
+        return ['gate_baselines zh_feat.anchor_count=%r ≠ len(CORE_FEAT)=%d ⟹ 重跑 scripts/gen_entry.py'
                 % (got, reg['n_entries'])]
     return []
 
@@ -167,7 +167,7 @@ def main():
         for b in bad:
             print('  ✗ ' + b)
         print('  修法: 重复→删多余行; 悬挂→删条目或补文件; 漏登→加进 CORE_FEAT 或写进 EXCLUDED（附理由）;'
-              ' 数字不符→重跑 gen_entry.py / gen_readme_status.ps1')
+              ' 数字不符→重跑 scripts/gen_entry.py / gen_readme_status.ps1')
         return 1
     print('\n=== 锚登记表闸: PASS（条目 %d = feat_zh %d + 其它 %d；盘上文件 %d；排除 %d 有理由）==='
           % (reg['n_entries'], reg['n_zh_entries'], reg['n_other'], reg['n_disk'], len(EXCLUDED)))

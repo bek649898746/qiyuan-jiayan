@@ -17,6 +17,12 @@ $ErrorActionPreference = 'Stop'
 # 2026-11-10: `-OptFull` 隐含 `-Opt` —— 否则 `编一代` 落到直编分支，开关静默失效（实测：只传 -OptFull 得到的是默认链产物）。
 if ($OptFull -and -not $Opt) { $Opt = $true }
 
+# G3.3 (2026-12-20): `-Opt` / `-OptFull` 发布链恢复（G1.3 fallback 撤销）——
+#   G3.2 修 -S 文本/asm_zh 同源（文本同步() 与发字节记账同源 + 符号扩展字节/字 文本单点）后，
+#   默认链 / peep-only 链 / -OptFull 全通道链 三链产物 --test 通过且 51 语义锚复测全绿；
+#   volatile/atomic 守卫（G1.3）仍在闸内：scripts/check_opt_guard.py；证据 _evidence/20261220_g33_opt_chain/。
+#   历史（G1.3 fallback 2026-12-20）：-S 文本经 asm_zh 组装的产物 --test 0xC0000005 ⟹ 曾摘除并拒绝 exit 2。
+
 # 2026-11-10：-Opt 链要用出厂优化器 `opt_zh.exe`。缺失 / -RebuildOpt 时先用种子从源构建，
 #   避免「源码改了、链还在用旧二进制」的假证据。
 if ($Opt -and ($RebuildOpt -or -not (Test-Path opt_zh.exe))) {
@@ -461,7 +467,60 @@ function 编一代([string]$prev, [string]$out) {
 # [自举历史] $expected_前 = '23FDB55F'  # 刀2145: 载宽快照保留 1/2 字节符号性 + L1 绑定优先（af_astats 转 SAME）—— ffmpeg 733->734
 # [自举历史] $expected_前 = '7B0F361C'  # 刀2146: 浮点源赋值的扩32 排在 cvttsd2si 之后（hlsproto 转 SAME）—— ffmpeg 734->735
 # [自举历史] $expected_前 = 'E8E5546E'  # 刀2149: 成员数组基的一维下标用行宽（序七(基的基) 取宿主）—— ffmpeg 735->741（+6）
-$expected = '8619B8CF'  # 2026-12-19 根治 试早退 __qcc_exc_depth 泄漏 (返/断/继续/跳) + R813e 先守卫再查名; v1==v2==8619B8CF
+# [自举历史] $expected_前 = '4F2798E8'  # 2026-12-19 T4 调用基下标 缩前快照 + 4B载不补 movsxd (cpython getplatform legacy/IR SAME)
+# [自举历史] $expected_前 = '553FC3EC'  # 2026-12-19 T4 可空存储 tag 回放 + 结构体数组元素 sret 间重重放 (D3 1495/1495)
+# [对照历史] $expected_前 = 'A3884B25'  # 2026-12-19 T4 补全：数组元素写回放 存扩 快照 + 重放中 嵌套保存恢复
+# [自举历史] $expected_前 = '74C78EFE'  # 2026-12-19 T1-T5 收尾 (固定点)
+# [自举历史] $expected_前 = '0DA69E96'  # 2026-12-19 skeptic 复审 (固定点)
+# [自举历史] $expected_前 = 'F448E03B'  # 2026-12-19 机制深度 族13: 重载校验/具名参数/空合目标/可选链标量与字段静默根治 + 正负锚
+# [自举历史] $expected_前 = '67FD225B'  # 2026-12-19 机制深度 族10/6/7/11/3/8 + 族13
+# [自举历史] $expected_前 = '71DC57CE'  # 2026-12-19 机制深度续轮 (D1501+D1502 首版)
+# [自举历史] $expected_前 = '15D84558'  # 2026-12-20 续轮修订首版
+# [自举历史] $expected_g13 = 'C6E573E1'  # 2026-12-20 G1.3 -Opt 守卫/摘除（固定点 C6E573E1）
+# [自举历史] $expected_g21 = '9BA2EC80'  # 2026-12-20 G2.1 @SEM 注释块 +11 行（自举收敛 9BA2EC80）
+
+# [自举历史] $expected_g25 = '3CC6421E'  # 2026-12-20 G2 语义与测量（@SEM/WP8；固定点 3CC6421E）
+# [自举历史] $expected_g41 = '124ADCB3'  # 2026-12-20 G3.2/G3.3 固定点（G4.1 修复前）
+# [自举历史] $expected_g41b = '35126102'  # 2026-12-20 G4.1 首处根因（静态基）固定点；G4.1 续 修复前
+# [自举历史] $expected_g45 = 'DA2969CD'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $expected_g52 = '3CAA2128'  # 2026-12-20 Gate 5.2 修复前固定点
+# [自举历史] $expected_g52 = 'DD74AC3B'  # 2026-12-20 Gate 5.2 修复前固定点
+$expected = '8F0CC7CA'  # P1 D1577: 表达式链 码生成缓存线性化 + 表达式嵌套深度 16384 A5001 护栏
+# [对旧历史] $expected_前 = '65A47091'  # P0 批 D1576+D1559: 锁住 双解锁根治 + ~ 无符号性递归继承
+# [对旧历史] $expected_前 = '9455995B'  # D1576: 锁住 双解锁根治（末伴槽解析后清空）
+# [对旧历史] $expected_前 = 'AB06C4AE'  # R23t (2026-12-24): 2D+ 数组外层衰减 *(数组+0)/(数组+0)[0] 行指针 共享路径（verifier 3 gap: d2/ia 外层 + state_map）
+# [自举历史] $expected_前 = '4D87A5F2'  # R23s: 成员指针字段 多级下标 指深扣减 (feat_zh_member_chain_float_ok 回归) 收敛 4D87A5F2
+# [自举历史] $expected_前 = '95E000D5'  # R23r: 2D 浮点指针数组 解引用/类型化指针差 根治 (verifier 2 轮驳回; B4) 收敛 95E000D5
+# [自举历史] $expected_前 = '29FF81CF'  # R23i: 全局指针数组 多维衰减/多级解引用 根治 收敛 (v2==v3=29FF81CF)
+# [自举历史] $expected_前 = '398188C5'  # R23h: 全局指针数组 多维衰减/多级解引用 浮性/步长 根治 (verifier 驳回修复; 自举收敛 v2==v3=398188C5)
+# [自举历史] $expected_前 = '64F9D7F3'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $expected_前 = '7422CE83'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $expected_前 = '862ED779'  # 2026-12-23 R22 WINCRYPT-CALG
+# [自举历史] $expected_前 = '17F782F9'  # 2026-12-23 R21 SYSDECL+CTOR26PFIELD
+# [自举历史] $expected_前 = 'E2E907BF'  # 2026-12-23 R21 SYSDECL: 系统声明面补全 + typedef 嵌套匿名联合体 体注册收口
+# [自举历史] $expected_前 = '86F59059'  # 2026-12-23 R19 MEMARRPTR: 结构体成员数组字段 指针算术/指针差（解析期 浮标 + 节点浮性）
+# [自举历史] $expected_前 = '395D07C6'  # 2026-12-23 R18 MEMARRDEREF: 结构体成员数组字段+指针算术 解引用
+# [自举历史] $expected_前 = '619E9622'  # R17 (2026-12-23) 浮点数组名+整数 解引用 根治；前代 9883DAAA
+# [自举历史] $expected_前 = '9883DAAA'  # R16 (2026-12-23) 指针算术缩放 + typedef 指针形参 指内 根治；前代 EF41A33F 过渡代 9883DAAA
+# [自举历史] $expected_前 = 'FC14DA76'  # 2026-12-23 R10 错误联合返回读宽 + 多返回 jmp，v1==v2
+# [自举历史] $expected_前 = 'B86F643F'  # 2026-12-23 R9 态26 免解地址口径 + 抽返 浮→整 与 legacy 同源，v1==v2
+# [自举历史] $expected_前 = '725290A1'  # 2026-12-23 R8 抽返 32 位标量返回 读宽（IR值长读 设点删），v1==v2
+# [自举历史] $expected_前 = 'CC8BDEEA'  # 2026-12-23 R7 IR 值长读 数组名退化先发地址，v1==v2
+# [自举历史] $expected_前 = '422BBF2C'  # 2026-12-23 R6 IR 带构序形态 T4 解除，v1==v2
+# [自举历史] $expected_前 = '9885D3EE'  # 2026-12-23 IR 抽调/抽返 接管 + IR值长读 泄漏根治，v1==v2
+# [自举历史] $expected_前 = 'CF307233'  # 2026-12-23 主源越界调试引用修正（QCC_DBG_BRS 行 46771 去 深W/根W）：SSA 缺定义 2→0；v1==v2
+# [自举历史] $expected_前 = '1F6B332A'  # 2026-12-23 D1575 红① corpus12: IR 回放 小构值块拷贝 (态32/33/34) 对齐 legacy + 三元 节长标 幂等快照; v1==v2 一步收敛
+# [自举历史] $expected_前 = '869940A1'  # 2026-12-23 D7: 细化 类型表满 4096 响亮拒绝（原静默跳过）+ 词法侧 条件栈 64 与包含侧同款 原得 守卫; v1==v2 一步收敛
+# [自举历史] $expected_前 = 'A6922952'  # 2026-12-22 D: 编译速度固定开销根治（表清复零页+高水位 / 首清门控+用途高水 / 前插字节止五 引言/命宏块 / 实池零页+标高 / 内块印按接子数）; v1==v2 一步收敛
+# [自举历史] $expected_前 = '526FC102'  # 2026-12-22 C: -S→asm_zh 体积（裁可() 去 汇编名/元开 限制 → -S 也走 DCE；汇发/汇发浮 !剪本函 同步抑制文本/元数据；循环元记录 同门；剪本函 循环后复位；生成码 重载重建 恢复 用户定=1 + 函数名 token 词段标记 用户定（原 生成码 重置把 用户定 清 0 ⟹ -S DCE 误剪 不可达/内联 用户函数））；hello/calls peep/optfull exe 111,104/107,008→29,184（.text 5.0×→1.0×）；新判据 scripts/check_asm_s_size.py；v1==v2 一步收敛
+# [自举历史] $expected_前 = 'E59F00BC'  # 2026-12-22 C: -S→asm_zh 体积（裁可() 去掉 汇编名[0]/元开 限制：-S 也走 DCE；汇发/汇发浮 !剪本函 同步抑制文本/元数据；循环元记录 同门；剪本函 循环后复位）；hello/calls peep/optfull exe 111,104/107,008→29,184（.text 5.0×→1.0×）；新判据 scripts/check_asm_s_size.py；v1==v2 一步收敛
+# [自举历史] $expected_前 = 'A92C2567'  # 2026-12-22 R4-D4b: 隐式 浮→整 出口 按目标宽度/无符号归属（声明/赋值/三元/逗号/数组/成员/解引用/返回/实参 + 全局/静态初始化）+ 变量静态8 分离 8B 槽与 指元素尺寸; 存浮转 1..6 / 存浮转整 1..3; 新锚 regress_implicit_float_to_uint（FAST_TESTS 36→37）; v1==v2 一步收敛
+# [自举历史] $expected_前 = '3815914B'  # 2026-12-22 R4-D3: 深利() 结构体整块拷贝 补 2/1 字节尾块（8+4+2+1 精确块；asm_zh 新助记符 深利尾2/深利尾1）+ 小构值(1..7B) 解引用/数组元素/指针数组元素 也走深利（源构M 构值判据 函>0 + 源构宽；原 >=8 门/标量 4B 存 丢尾）; 新锚 regress_struct_copy_tail（FAST_TESTS 35→36）; v1==v2 一步收敛
+# [自举历史] $expected_前 = '2EDAAEF1'  # 2026-12-22 R4-D4/R1: 无符号↔浮点 四形态（u32/u64→f64 无符号序列 + f64→u32 长对 + f64→u64 无符号序列；asm_zh 新助记符 整转浮无64/浮转整无64）；新锚 regress_unsigned_float_conv（FAST_TESTS 34→35）; v1==v2 一步收敛
+# [自举历史] $expected_前 = '12686F5E'  # 2026-12-22 R4-D6/R2: 三元 cast 64位上下文 不再清零 节长标（删 T1-T5 重置）+ 存扩[] 编码统一 bit0/bit1 + 逗号/块 快照化（重放读快照不重算）; 两段收敛 v1=6C114A5E 过渡，v2==v3==12686F5E
+# [自举历史] $expected_前 = 'FEF95309'  # 2026-12-22 R4-D1/D2/D8: 条件指令词终止 共享判据 统一（预令词止/式 覆盖原从/行申/缓卯/实退一/副组/掩建 六副本：认注释起始 / *、#if(/#elif( 计数、C23 elifdef/elifndef；+ A6117 同名 typedef/tag 字段 根因；+ 内建头 openssl/core_names.h / linux/videodev2.h 补 #endif）; v1==v2 一步收敛
+# [自举历史] $expected_前 = '53A0E4B8'  # 2026-12-20 Gate 5.3: 线性扫描寄存器分配 常驻（SSA 活跃区间 + 12 GPR + 溢出槽; 纯旁写）; v1==v2; 前值 DD74AC3B
+# [自举历史] $expected_前 = 'EB547F3B'  # 2026-12-20 skeptic3 修订: C-tag/局部互递归 待值型回填 A6117 · 顶层 TCO 守卫只认 marker `尾调用优化;` (typedef 别名不误伤) A6115 + 4 新锚  # 2026-12-20 续轮修订: 互递归值成员 待值型回填+环检 A6117 · 顶层 `尾调用优化;` 解析拒绝 A6115 + 互递归/顶层负锚  # 2026-12-19 机制深度 续轮: TCO #152 首条校验(A6115) · 条件编译 #287 未闭合(A6116) · 递归类型 #106 环检(A6117) + 正负锚  # 2026-12-19 机制深度 族10/6/7/11/3/8: 协程/原子/屏障/信号量/锁校验 · 延迟作用域(单语句/择臂/断继续) · 穷尽守卫/择绑定作用域 · 对齐2幂/位域宽度 · 高阶回调闭包 · CTFE非静默回退 + 正负锚  # 2026-12-19 机制深度 族13: 重载校验/具名参数/空合目标/可选链标量与字段 静默根治 + 正负锚
 # [自举历史] $expected_前 = 'DBBF4E4C'  # 2026-12-18 #包含 操作数宏展开 补齐反斜杠续行拼接 (C11 6.10.2p4 逻辑行); 自举 v1==v2 收敛
 # [自举历史] $expected_前 = '70DD0337'  # 2026-12-18 #包含 操作数宏展开 (C11 6.10.2p4): 记录已见对象式宏并在 #包含 宏名 时展开 (redis rax.c -> SAME); 自举 v1==v2 收敛
 # [自举历史] $expected_前 = 'F9205C68'  # 2026-12-18 尾写路径 父名 UTF-8 字节比较统一无符号 (无 字 强转): 修复 局部字数组 读 符号扩 致 嵌套字段 完成计数 恒 0 (3 个 neg 锚 恢复 A3101); 自举 v1==v2 收敛
@@ -488,8 +547,210 @@ $expected = '8619B8CF'  # 2026-12-19 根治 试早退 __qcc_exc_depth 泄漏 (�
 #   优化产物编主源仍与未优化链逐字节一致（语义不变）。
 #   代价：每代多 opt_zh（2026-11-10 根治后 全通道 12s；原 376-534s ⟹ 块间 O(n²) 已除）+ 汇编（4.4s），发布构建用；开发保持直编。
 #   降幅：全通道 code 12,092,952 -> 10,949,850（-9.453%）；窥孔-only（-Opt 默认）仍 -8.135% 左右。
-$optExpected = '3AC114E5'  # 刀2053 重钉（B 批后）；刀2052: peep-only -S 链收敛（前值 1A74BDC4）  # 刀三百六十五（三元扩32）后重钉；前值 02C8514C
-$optFullExpected = 'D0CF4CDC'  # 刀2053 重钉（B 批后）；刀2052: -S 文本与机器码同源后（汇发 补 静默发 门控），前值 3E174FA1  # 刀三百六十五（三元扩32）后重钉；前值 51A18D3F
+# [已摘除 G1.3 2026-12-20] `-Opt`/`-OptFull` 链固定点失效并禁用（见上方拒绝段；恢复属 G3）。保留历史值仅作档案。
+# [历史] $optExpected = '3AC114E5'  # 刀2053 重钉（B 批后）；刀2052: peep-only -S 链收敛（前值 1A74BDC4）  # 刀三百六十五（三元扩32）后重钉；前值 02C8514C
+# [恢复 G3.3 2026-12-20] -Opt（peep-only）链两代收敛 07B2CB79（build_zh.ps1 官方链 cwd=repo root + 相对源路径；G3.2 文本同源 + 符号扩展单点后重钉；G1.3 摘除前旧值 3AC114E5）
+# [自举历史] $opt_expected_g41 = '07B2CB79'  # 2026-12-20 G3.2/G3.3 -Opt 固定点（G4.1 续 前）
+# [自举历史] $optExpected_g45 = '2E242CBB'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optExpected_g45 = '353D3295'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optExpected_g45 = 'DBBE6AFB'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optExpected_g52 = 'E2086183'  # 2026-12-20 Gate 5.2 修复前固定点
+# [自举历史] $optExpected_g52 = '15E66284'  # 2026-12-20 Gate 5.2 修复前固定点
+# [自举历史] $optExpected_g6 = 'A5CE14FD'  # 2026-12-20 Gate 6.1 修复前固定点
+# [自举历史] $optExpected_g62 = '771F7F53'  # 2026-12-20 Gate 6.2 修复前固定点
+# [自举历史] $optExpected_g63 = '052D87A3'  # 2026-12-20 Gate 6.3 修复前固定点
+# [自举历史] $optExpected_g64 = '421C8A92'  # 2026-12-20 Gate 6.4 修复前固定点
+# [自举历史] $optExpected_g65 = '23D15FC7'  # 2026-12-20 Gate 6.5 修复前固定点
+# [自举历史] $optExpected_g66 = '6182B07C'  # 2026-12-20 Gate 6.6 修复前固定点
+# [自举历史] $optExpected_g67 = '6A84F224'  # 2026-12-20 Gate 6.7 修复前固定点
+# [自举历史] $optExpected_g68 = '1B39E270'  # 2026-12-20 Gate 6.8 修复前固定点
+# [自举历史] $optExpected_g69 = '6DBCF0B3'  # 2026-12-20 Gate 6.9 修复前固定点
+# [自举历史] $optExpected_g611 = '105A4C8B'  # 2026-12-20 Gate 6.11 修复前固定点
+# [自举历史] $optExpected_g612 = '5F98F990'  # 2026-12-20 Gate 6.12 修复前固定点
+# [自举历史] $optExpected_g613 = '5FF12189'  # 2026-12-20 Gate 6.13 修复前固定点
+# [自举历史] $optExpected_g615 = '59B362B1'  # 2026-12-20 Gate 6.15 修复前固定点
+# [自举历史] $optExpected_g616 = '64108223'  # 2026-12-20 Gate 6.16 修复前固定点
+# [自举历史] $optExpected_g617 = '3BDDE6F0'  # 2026-12-20 Gate 6.17 修复前固定点
+# [自举历史] $optExpected_g618 = 'E1B82E0D'  # 2026-12-20 Gate 6.18 修改前固定点
+# [自举历史] $optExpected_g619 = '73CF51DD'  # 2026-12-20 Gate 6.19 修改前固定点
+# [自举历史] $optExpected_g620 = 'D134D4EC'  # 2026-12-20 Gate 6.20 修改前固定点
+# [自举历史] $optExpected_g622 = 'B7298CD4'  # 2026-12-20 Gate 6.22 修改前固定点
+# [自举历史] $optExpected_g623 = '2FB0BA5E'  # 2026-12-20 Gate 6.23 修改前固定点
+# [自举历史] $optExpected_g624 = '3F1805DE'  # 2026-12-20 Gate 6.24 修改前固定点
+# [自举历史] $optExpected_g625 = '3B7B9806'  # 2026-12-20 Gate 6.25 修改前固定点
+# [自举历史] $optExpected_g626 = '568E833E'  # 2026-12-20 Gate 6.26 修改前固定点
+# [自举历史] $optExpected_g627 = 'D379A653'  # 2026-12-20 Gate 6.27 修改前固定点
+# [自举历史] $optExpected_g628 = '78FD0E32'  # 2026-12-20 Gate 6.28 修改前固定点
+# [自举历史] $optExpected_g629 = '6535572E'  # 2026-12-20 Gate 6.29 修改前固定点
+# [自举历史] $optExpected_g630 = 'B15F8A61'  # 2026-12-20 Gate 6.30 修改前固定点
+# [自举历史] $optExpected_g631 = '6F97FF0E'  # 2026-12-20 Gate 6.31 修改前固定点（6.30 值）
+# [自举历史] $optExpected_g632 = '36E7F78D'  # 2026-12-20 Gate 6.32 修改前固定点（6.31 值）
+# [自举历史] $optExpected_g633 = '1A94E108'  # 2026-12-20 Gate 6.33 修改前固定点（6.32 值）
+# [自举历史] $optExpected_g634 = '5D92B351'  # 2026-12-20 Gate 6.34 修改前固定点（6.32 值）
+# [自举历史] $optExpected_g635 = 'B52F9734'  # 2026-12-20 Gate 6.35 修改前固定点（6.32 值）
+# [自举历史] $optExpected_g636 = '0ACDDD88'  # 2026-12-20 Gate 6.36 修改前固定点（6.32 值）
+# [自举历史] $optExpected_g637 = '0CC16D41'  # 2026-12-21 Gate 6.37 修改前固定点（6.36 值）
+# [自举历史] $optExpected_g638 = 'D755A997'  # 2026-12-21 Gate 6.38 修改前固定点（6.37 值）
+# [自举历史] $optExpected_g639 = 'A2017C35'  # 2026-12-21 Gate 6.39 修改前固定点（6.38 值）
+# [自举历史] $optExpected_g640 = 'EFE6D377'  # 2026-12-21 Gate 6.40 修改前固定点（6.39 值）
+# [自举历史] $optExpected_g641 = 'A33675EA'  # 2026-12-21 Gate 6.41 修改前固定点（6.40 值）
+# [自举历史] $optExpected_g642 = '20644B47'  # 2026-12-21 Gate 6.42 修改前固定点（6.41 值）
+# [自举历史] $optExpected_g643 = 'E47C8CDD'  # 2026-12-21 Gate 6.43 修改前固定点（6.42 值）
+# [自举历史] $optExpected_g644 = '90D425BE'  # 2026-12-21 Gate 6.44 修改前固定点（6.43 值）
+# [自举历史] $optExpected_g645 = '5EB0A568'  # 2026-12-21 Gate 6.45 修改前固定点（6.44 值）
+# [自举历史] $optExpected_g646 = '57B86112'  # 2026-12-21 Gate 6.46 修改前固定点（6.45 值）
+# [自举历史] $optExpected_g647 = '4FFE6513'  # 2026-12-21 Gate 6.47 修改前固定点（6.46 值）
+# [自举历史] $optExpected_g648 = '9AF5E613'  # 2026-12-21 Gate 6.48 修改前固定点（6.47 值）
+# [自举历史] $optExpected_g649 = '4A791F25'  # 2026-12-21 Gate 6.49 修改前固定点（6.48 值）
+# [自举历史] $optExpected_g650 = '11AE20B7'  # 2026-12-21 Gate 6.50 修改前固定点（6.49 值）
+# [自举历史] $optExpected_g651 = '90DE1D5D'  # 2026-12-21 Gate 6.51 修改前固定点（6.50 值）
+# [自举历史] $optExpected_g652 = 'C02C0E43'  # 2026-12-21 Gate 6.52 修改前固定点（6.51 值）
+# [自举历史] $optExpected_g653 = 'DF147017'  # 2026-12-21 Gate 6.53 修改前固定点（6.52 值）
+# [自举历史] $optExpected_g654 = 'A55127D6'  # 2026-12-21 Gate 6.54 修改前固定点（6.53 值）
+# [自举历史] $optExpected_g655 = '848C0400'  # 2026-12-22 Gate 6.55 修改前固定点（6.54 值）
+# [自举历史] $optExpected_g656 = '1C4FB62E'  # 2026-12-22 Gate 6.56 修改前固定点（6.55 值）
+# [自举历史] $optExpected_g657 = 'E8BCF9EE'  # 2026-12-22 Gate 6.57 修改前固定点（6.56 值）
+# [自举历史] $optExpected_g658 = '73779383'  # 2026-12-22 Gate 6.58 修改前固定点（6.57 值）
+# [自举历史] $optExpected_g659 = '432C5BAC'  # 2026-12-22 Gate 6.59 修改前固定点（6.58 值）
+# [自举历史] $optExpected_g660 = 'F78BD4D7'  # 2026-12-22 Gate 6.60 修改前固定点（6.59 值）
+# [自举历史] $optExpected_g661 = '94994121'  # 2026-12-22 Gate 6.61 修改前固定点（6.60 值）
+# [自举历史] $optExpected_g662 = 'B71104FF'  # 2026-12-22 Gate 6.62 修改前固定点（6.61 值）
+$optExpected = '9BC87D4F'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针 共享路径
+# [自举历史] $optExpected_前 = 'BE32D380'  # R23s: -Opt 链固定点 (v1==v2=BE32D380)
+# [自举历史] $optExpected_前 = 'D4543C0B'  # R23r: -Opt 链固定点 (v1==v2=D4543C0B)
+# [自举历史] $optExpected_前 = 'F702A7AC'  # R23i: -Opt 链 固定点 (v1==v2=F702A7AC)
+# [自举历史] $optExpected_前 = '70710A86'  # R23h: -Opt 链 固定点 (v1==v2=70710A86)
+# [自举历史] $optExpected_前 = '22A7B7E8'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $optExpected_前 = '2195EC75'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $optExpected_前 = '71827CDC'  # 2026-12-23 R22 WINCRYPT-CALG
+# [自举历史] $optExpected_前 = '880541FD'  # 2026-12-23 R21 SYSDECL+CTOR26PFIELD
+# [自举历史] $optExpected_前 = '994EA791'  # 2026-12-23 R21 SYSDECL
+# [自举历史] $optExpected_前 = '36B3D1DC'  # 2026-12-23 R19 MEMARRPTR
+# [自举历史] $optExpected_前 = '66CED0CD'  # 2026-12-23 R18 MEMARRDEREF
+# [自举历史] $optExpected_前 = '7510F3FF'  # R17 (2026-12-23) 浮点数组名+整数 解引用 根治
+# [自举历史] $optExpected_前 = 'A6E7B999'  # R16 (2026-12-23) 指针算术缩放 + typedef 指针形参 指内 根治
+# [自举历史] $optExpected_前 = 'BFA776D9'  # 2026-12-23 R10（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = '6928E0F3'  # 2026-12-23 R9（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = 'C66AA651'  # 2026-12-23 R8（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = 'B535EBDA'  # 2026-12-23 R7（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = 'C2F751F6'  # 2026-12-23 R6 IR 带构序形态 T4 解除（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = '98C25F17'  # 2026-12-23 IR 抽调/抽返 接管 + IR值长读 泄漏根治（-Opt 链），v1==v2
+# [自举历史] $optExpected_前 = 'FA4416FB'  # 2026-12-23 主源越界调试引用修正 同步 -Opt 链；v1==v2
+# [自举历史] $optExpected_前 = '496C3902'  # 调用名 单源 + 间接调 归类根治（分层：行用定 读0 / 门45用定 全读 / 存后死·块首写寄 拒调用）（2026-12-23）
+# [自举历史] $optExpected_前 = '48BEA913'  # 行用定 调 归类缺口根治：调用名 单源 + 调用点读保守全活（2026-12-23）
+# [自举历史] $optExpected_前 = '496C3902'  # 2026-12-23 D1575 红① 同步 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = 'A8610565'  # 2026-12-23 D7 同步 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '767C517F'  # 2026-12-23 CALLS-SLOW: opt_zh 环对齐双阈值（<=64 行 .对齐 32；65..96 行 .对齐 64）；v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '35B7EBAE'  # 2026-12-22 D 同步 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '8D0F9F75'  # 2026-12-22 C 同刀 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '639271AE'  # 2026-12-22 C 同刀 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = 'FDEBAA56'  # 2026-12-22 R4-D4b 同刀 -Opt 链; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '3D0B6DF6'  # 2026-12-22 R4-D3 同刀 -Opt 链; v1==v2 一步收敛（含 asm_zh 深利尾2/深利尾1 文本链）
+# [自举历史] $optExpected_前 = '7A2FD16B'  # 2026-12-22 R4-D4/R1 同刀 -Opt 链; v1==v2 一步收敛（含 asm_zh 新助记符 文本链）
+# [自举历史] $optExpected_前 = '45DA07F0'  # 2026-12-22 R4-D6/R2 同刀 -Opt 链; 两段收敛 v1=F6B577E8 过渡, v2==v3==45DA07F0
+# [自举历史] $optExpected_前 = '5240E0AB'  # 2026-12-22 R4-D1/D2/D8 同刀 -Opt 链（窥孔-only）; v1==v2 一步收敛
+# [自举历史] $optExpected_前 = '88328FD1'  # 2026-12-22 Gate 6.62: -O1 载重扫 64 位栈同址载入 CSE（取栈64 重复载入 删/移，--no-lc）; v1==v2; 前值 B71104FF
+# [历史] $optFullExpected = 'D0CF4CDC'  # 刀2053 重钉（B 批后）；刀2052: -S 文本与机器码同源后（汇发 补 静默发 门控），前值 3E174FA1  # 刀三百六十五（三元扩32）后重钉；前值 51A18D3F
+# [恢复 G3.3 2026-12-20] -OptFull（全通道）链两代收敛 3D94E09F（build_zh.ps1 官方链 cwd=repo root + 相对源路径；G3.2 文本同源 + 符号扩展单点后重钉；G1.3 摘除前旧值 D0CF4CDC）
+# [自举历史] $opt_full_expected_g41 = '3D94E09F'  # 2026-12-20 G3.2/G3.3 -OptFull 固定点（G4.1 续 前）
+# [自举历史] $optFullExpected_g45 = 'A0FECF4A'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optFullExpected_g45 = '68BB1959'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optFullExpected_g45 = '24723D94'  # 2026-12-20 Gate 4.5 修复前固定点
+# [自举历史] $optFullExpected_g52 = '45076E6A'  # 2026-12-20 Gate 5.2 修复前固定点
+# [自举历史] $optFullExpected_g52 = '41995400'  # 2026-12-20 Gate 5.2 修复前固定点
+# [自举历史] $optFullExpected_g6 = '4FD70D44'  # 2026-12-20 Gate 6.1 修复前固定点
+# [自举历史] $optFullExpected_g62 = '6B6D16EB'  # 2026-12-20 Gate 6.2 修复前固定点
+# [自举历史] $optFullExpected_g63 = '9D883285'  # 2026-12-20 Gate 6.3 修复前固定点
+# [自举历史] $optFullExpected_g64 = 'F1215195'  # 2026-12-20 Gate 6.4 修复前固定点
+# [自举历史] $optFullExpected_g65 = '0255291E'  # 2026-12-20 Gate 6.5 修复前固定点
+# [自举历史] $optFullExpected_g66 = '0CA8B69F'  # 2026-12-20 Gate 6.6 修复前固定点
+# [自举历史] $optFullExpected_g67 = '537E53AC'  # 2026-12-20 Gate 6.7 修复前固定点
+# [自举历史] $optFullExpected_g68 = '9842FB08'  # 2026-12-20 Gate 6.8 修复前固定点
+# [自举历史] $optFullExpected_g69 = '23F75B8A'  # 2026-12-20 Gate 6.9 修复前固定点
+# [自举历史] $optFullExpected_g611 = 'E6E48B87'  # 2026-12-20 Gate 6.11 修复前固定点
+# [自举历史] $optFullExpected_g613 = '929C42CE'  # 2026-12-20 Gate 6.13 修复前固定点
+# [自举历史] $optFullExpected_g615 = 'EE0E3433'  # 2026-12-20 Gate 6.15 修复前固定点
+# [自举历史] $optFullExpected_g616 = 'F19DF2A4'  # 2026-12-20 Gate 6.16 修复前固定点
+# [自举历史] $optFullExpected_g617 = '1B094B90'  # 2026-12-20 Gate 6.17 修复前固定点
+# [自举历史] $optFullExpected_g618 = '4EE92C1E'  # 2026-12-20 Gate 6.18 修改前固定点
+# [自举历史] $optFullExpected_g619 = '4E2C436A'  # 2026-12-20 Gate 6.19 修改前固定点
+# [自举历史] $optFullExpected_g620 = '5C1B370E'  # 2026-12-20 Gate 6.20 修改前固定点
+# [自举历史] $optFullExpected_g622 = 'DEF63AC0'  # 2026-12-20 Gate 6.22 修改前固定点
+# [自举历史] $optFullExpected_g623 = 'E566AE5B'  # 2026-12-20 Gate 6.23 修改前固定点
+# [自举历史] $optFullExpected_g624 = '53956438'  # 2026-12-20 Gate 6.24 修改前固定点
+# [自举历史] $optFullExpected_g625 = '144FA461'  # 2026-12-20 Gate 6.25 修改前固定点
+# [自举历史] $optFullExpected_g626 = '4C266A12'  # 2026-12-20 Gate 6.26 修改前固定点
+# [自举历史] $optFullExpected_g627 = 'DF65779B'  # 2026-12-20 Gate 6.27 修改前固定点
+# [自举历史] $optFullExpected_g628 = '2E9FAD30'  # 2026-12-20 Gate 6.28 修改前固定点
+# [自举历史] $optFullExpected_g629 = 'F1986DDA'  # 2026-12-20 Gate 6.29 修改前固定点
+# [自举历史] $optFullExpected_g630 = '335306ED'  # 2026-12-20 Gate 6.30 修改前固定点
+# [自举历史] $optFullExpected_g631 = '320E168D'  # 2026-12-20 Gate 6.31 修改前固定点（6.30 值）
+# [自举历史] $optFullExpected_g632 = '71601AC0'  # 2026-12-20 Gate 6.32 修改前固定点（6.31 值）
+# [自举历史] $optFullExpected_g633 = 'F5B96870'  # 2026-12-20 Gate 6.33 修改前固定点（6.32 值）
+# [自举历史] $optFullExpected_g634 = '19D25166'  # 2026-12-20 Gate 6.34 修改前固定点（6.32 值）
+# [自举历史] $optFullExpected_g635 = '0F7552BA'  # 2026-12-20 Gate 6.35 修改前固定点（6.32 值）
+# [自举历史] $optFullExpected_g636 = '8671CFDC'  # 2026-12-20 Gate 6.36 修改前固定点（6.32 值）
+# [自举历史] $optFullExpected_g637 = '990FCA53'  # 2026-12-21 Gate 6.37 修改前固定点（6.36 值）
+# [自举历史] $optFullExpected_g638 = 'D63CAC40'  # 2026-12-21 Gate 6.38 修改前固定点（6.37 值）
+# [自举历史] $optFullExpected_g639 = '73B65C0E'  # 2026-12-21 Gate 6.39 修改前固定点（6.38 值）
+# [自举历史] $optFullExpected_g640 = '17134215'  # 2026-12-21 Gate 6.40 修改前固定点（6.39 值）
+# [自举历史] $optFullExpected_g641 = 'DC5816C8'  # 2026-12-21 Gate 6.41 修改前固定点（6.40 值）
+# [自举历史] $optFullExpected_g642 = 'BC528EDD'  # 2026-12-21 Gate 6.42 修改前固定点（6.41 值）
+# [自举历史] $optFullExpected_g643 = '3EF36C99'  # 2026-12-21 Gate 6.43 修改前固定点（6.42 值）
+# [自举历史] $optFullExpected_g644 = '12DF9A59'  # 2026-12-21 Gate 6.44 修改前固定点（6.43 值）
+# [自举历史] $optFullExpected_g645 = 'FDDE5E1D'  # 2026-12-21 Gate 6.45 修改前固定点（6.44 值）
+# [自举历史] $optFullExpected_g646 = '8A05F4AB'  # 2026-12-21 Gate 6.46 修改前固定点（6.45 值）
+# [自举历史] $optFullExpected_g647 = '3A11C65D'  # 2026-12-21 Gate 6.47 修改前固定点（6.46 值）
+# [自举历史] $optFullExpected_g648 = '6721500B'  # 2026-12-21 Gate 6.48 修改前固定点（6.47 值）
+# [自举历史] $optFullExpected_g649 = 'BCEE801E'  # 2026-12-21 Gate 6.49 修改前固定点（6.48 值）
+# [自举历史] $optFullExpected_g650 = 'ED598700'  # 2026-12-21 Gate 6.50 修改前固定点（6.49 值）
+# [自举历史] $optFullExpected_g651 = 'BD53DC14'  # 2026-12-21 Gate 6.51 修改前固定点（6.50 值）
+# [自举历史] $optFullExpected_g652 = 'E2B48CBA'  # 2026-12-21 Gate 6.52 修改前固定点（6.51 值）
+# [自举历史] $optFullExpected_g653 = 'E3F5E3DC'  # 2026-12-21 Gate 6.53 修改前固定点（6.52 值）
+# [自举历史] $optFullExpected_g654 = '77534D01'  # 2026-12-21 Gate 6.54 修改前固定点（6.53 值）
+# [自举历史] $optFullExpected_g655 = '25AA7F68'  # 2026-12-22 Gate 6.55 修改前固定点（6.54 值）
+# [自举历史] $optFullExpected_g656 = 'B12BFB93'  # 2026-12-22 Gate 6.56 修改前固定点（6.55 值）
+# [自举历史] $optFullExpected_g657 = '13C9E9CD'  # 2026-12-22 Gate 6.57 修改前固定点（6.56 值）
+# [自举历史] $optFullExpected_g658 = 'F381B560'  # 2026-12-22 Gate 6.58 修改前固定点（6.57 值）
+# [自举历史] $optFullExpected_g659 = 'B3F58782'  # 2026-12-22 Gate 6.59 修改前固定点（6.58 值）
+# [自举历史] $optFullExpected_g660 = '0655274A'  # 2026-12-22 Gate 6.60 修改前固定点（6.59 值）
+# [自举历史] $optFullExpected_g661 = '03C78894'  # 2026-12-22 Gate 6.61 修改前固定点（6.60 值）
+# [自举历史] $optFullExpected_g662 = '48CF8CFA'  # 2026-12-22 Gate 6.62 修改前固定点（6.61 值）
+$optFullExpected = '0AF4CF3B'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针 共享路径
+# [自举历史] $optFullExpected_前 = '603C610C'  # R23s: -OptFull 链固定点 (v1==v2=603C610C)
+# [自举历史] $optFullExpected_前 = '0FFB6C0D'  # R23r: -OptFull 链固定点 (v1==v2=0FFB6C0D)
+# [自举历史] $optFullExpected_前 = '2D043BF3'  # R23i: -OptFull 链 固定点 (v1==v2=2D043BF3)
+# [自举历史] $optFullExpected_前 = 'A4C8B20E'  # R23h: -OptFull 链 固定点 (v1==v2=A4C8B20E)
+# [自举历史] $optFullExpected_前 = '4AAF7B06'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $optFullExpected_前 = 'D72AE219'  # 2026-12-23 R23 GLOBPTRARR
+# [自举历史] $optFullExpected_前 = '2425362E'  # 2026-12-23 R22 WINCRYPT-CALG
+# [自举历史] $optFullExpected_前 = 'D608E1B1'  # 2026-12-23 R21 SYSDECL+CTOR26PFIELD
+# [自举历史] $optFullExpected_前 = '54AB26DE'  # 2026-12-23 R21 SYSDECL
+# [自举历史] $optFullExpected_前 = 'F2565DED'  # 2026-12-23 R19 MEMARRPTR
+# [自举历史] $optFullExpected_前 = '5388D9AD'  # 2026-12-23 R18 MEMARRDEREF
+# [自举历史] $optFullExpected_前 = '27D2F541'  # R17 (2026-12-23) 浮点数组名+整数 解引用 根治
+# [自举历史] $optFullExpected_前 = '19FC15B9'  # R16 (2026-12-23) 指针算术缩放 + typedef 指针形参 指内 根治
+# [自举历史] $optFullExpected_前 = 'DB5BA470'  # 2026-12-23 R10（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = '22F5285E'  # 2026-12-23 R9（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = 'FF000975'  # 2026-12-23 R8（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = '9C4EBF37'  # 2026-12-23 R7（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = '421C46E0'  # 2026-12-23 R6 IR 带构序形态 T4 解除（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = '30837F18'  # 2026-12-23 IR 抽调/抽返 接管 + IR值长读 泄漏根治（-OptFull 链），v1==v2
+# [自举历史] $optFullExpected_前 = 'BA13A1CA'  # 2026-12-23 主源越界调试引用修正 同步 -OptFull 链；v1==v2
+# [自举历史] $optFullExpected_前 = 'D3D6EB63'  # 调用名 单源 + 间接调 归类根治（分层；-OptFull 新收敛值）（2026-12-23）
+# [自举历史] $optFullExpected_前 = 'AF760F98'  # 行用定 调 归类缺口根治：调用名 单源 + 调用点读保守全活（2026-12-23）
+# [自举历史] $optFullExpected_前 = '6A450581'  # 2026-12-23 D1575 红① 同步 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = 'C56B355D'  # 2026-12-23 D7 同步 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '10694AA4'  # 2026-12-23 CALLS-SLOW 同步 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = 'A2BAD06B'  # 2026-12-22 D 同步 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '75728D19'  # 2026-12-22 C 同刀 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '65E099B5'  # 2026-12-22 C 同刀 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = 'D45BC309'  # 2026-12-22 R4-D4b 同刀 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '4297EEEF'  # 2026-12-22 R4-D3 同刀 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '2A9BCAD7'  # 2026-12-22 R4-D4/R1 同刀 -OptFull 链; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = '6FF35CF4'  # 2026-12-22 R4-D6/R2 同刀 -OptFull 链; 两段收敛 v1=243F27CB 过渡, v2==v3==6FF35CF4
+# [自举历史] $optFullExpected_前 = 'D6F1E6CD'  # 2026-12-22 R4-D1/D2/D8 同刀 -OptFull 链（全通道）; v1==v2 一步收敛
+# [自举历史] $optFullExpected_前 = 'EE5AFE7D'  # 2026-12-22 Gate 6.62: -O1 载重扫 64 位栈同址载入 CSE（取栈64 重复载入 删/移，--no-lc）（-OptFull 链）; v1==v2; 前值 48CF8CFA
 # [自举历史] $expected_前 = '63E80D04'  # ORD-138/89 五刀（桩就地发射）
 # [自举历史] $expected_前 = '49FD9D1C'  # 2026-11-07
 # [自举历史] $expected_前 = '49FD9D1C'  # 2026-11-07
@@ -5068,9 +5329,9 @@ if (-not $NoSeed) {
 # 每站收尾自动刷新 _ATLAS_ENTRY.md + 14 表 ⟹ 「入口数字永远新鲜」。
 # 只读统计、不改源码；失败不影响本脚本退出码。
 try {
-    $genEntry = Join-Path $PSScriptRoot '..\memory\atlas\tools\gen_entry.py'
+    $genEntry = Join-Path $PSScriptRoot 'gen_entry.py'
     if (Test-Path $genEntry) {
-        Write-Host '[入口刷新] python memory\atlas\tools\gen_entry.py' -ForegroundColor Cyan
+        Write-Host '[入口刷新] python scripts\gen_entry.py' -ForegroundColor Cyan
         python $genEntry 2>&1 | Select-Object -Last 3
     } else {
         Write-Host '[入口刷新] 跳过（未找到 gen_entry.py）'

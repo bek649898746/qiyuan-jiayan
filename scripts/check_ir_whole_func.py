@@ -18,6 +18,7 @@
 
 用法: python scripts/check_ir_whole_func.py --cc qcc_zh_v1.exe
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse, hashlib, io, os, re, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qcc_tmp import tmp_dir  # noqa: E402
@@ -58,8 +59,8 @@ def run_case(cc, tag, src_text, fn, known_legacy, work):
     io.open(sp, "w", encoding="utf-8").write(src_text)
     bobj = os.path.join(work, tag + "_base.obj")
     iobj = os.path.join(work, tag + "_ir.obj")
-    envb = dict(os.environ); envb.pop("QCC_CODEGEN", None); envb.pop("QCC_IR_STATS", None); envb["QCC_DBG_FMAP"] = "1"
-    envi = dict(os.environ); envi["QCC_CODEGEN"] = "ir"; envi["QCC_IR_STATS"] = "1"; envi["QCC_DBG_FMAP"] = "1"
+    envb = dict(os.environ); envb.pop(_QCGEN, None); envb.pop("QCC_IR_STATS", None); envb["QCC_DBG_FMAP"] = "1"
+    envi = dict(os.environ); envi[_QCGEN] = "ir"; envi["QCC_IR_STATS"] = "1"; envi["QCC_DBG_FMAP"] = "1"
     rb = subprocess.run([cc, sp, "-c", "-o", bobj], capture_output=True, env=envb)
     ri = subprocess.run([cc, sp, "-c", "-o", iobj], capture_output=True, env=envi)
     if rb.returncode or ri.returncode:

@@ -44,7 +44,7 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 | 你可能想知道 | 答案 |
 |:--|:--|
 | **要装什么？** | **什么都不用装**。clone 下来直接跑种子：Windows 用 `qcc_zh_seed.exe`（PE），**Linux 用 `qcc_zh_seed_elf`（ELF x86-64）** —— 不需要 gcc，不需要 Python |
-| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 2052 / DIFF 0** —— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 17/24 · sqlite 2/2 · redis 42/102 · PostgreSQL 103/104 · curl 132/133 · CPython 125/127 · OpenSSL 64/65 · FFmpeg 965/1107 · Git 449/450。明细与口径见 [语料验收](manual/语料验收.md) · [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
+| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 2052 / DIFF 0**（**对谁：legacy 与 IR 两后端 `.o` 逐字节一致，同作者同读法，非 vs gcc**；与 gcc 的外部对照见 `tools/semantic_anchors` 51 锚；2026-12-19 口径，pin/证据见 `grok-build/_evidence/.../corpus_scan.log`）—— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 17/24 · sqlite 2/2 · redis 42/102 · PostgreSQL 103/104 · curl 132/133 · CPython 125/127 · OpenSSL 64/65 · FFmpeg 965/1107 · Git 449/450。明细与口径见 [语料验收](manual/语料验收.md) · [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
 | **怎么证明它没编错？** | **自举不动点**：用它编自己 → 产物再编一次 → 两次 SHA256 必须相等。你可以自己跑，不必信我们 |
 
 **下一步** → [为什么用它](README_WHY.md) · [**为 AI 设计**](README_AI.md) · [仓库导航（哪个目录干什么）](manual/仓库导航.md) · [快速上手](manual/快速上手.md)
@@ -61,12 +61,12 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 >
 > | 项 | 值 |
 > |:--|:--|
-> | 生成时间 | **2026-12-19 10:02** |
-> | HEAD | `e2281b3c`（分支 `publish`） |
-> | 自举不动点 | **`8619B8CF`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
-> | 主源 | **54545 行**（`srclib_jiayan/qcc_zh.jy`） |
-> | 特性锚 | **1745 条目**（闸内 `CORE_FEAT`，实际跑的数）· `feat_zh_*.c` **1495 文件** |
-> | 种子指纹 | `8619B8CF`（`qcc_zh_seed.exe` SHA256 前 8 位） |
+> | 生成时间 | **2026-12-24 09:55** |
+> | HEAD | `de037594f`（分支 `publish`） |
+> | 自举不动点 | **`8F0CC7CA`**（权威源 = `scripts/build_zh.ps1` 的 `$expected`） |
+> | 主源 | **56636 行**（`srclib_jiayan/qcc_zh.jy`） |
+> | 特性锚 | **1847 条目**（闸内 `CORE_FEAT`，实际跑的数）· `feat_zh_*.c` **1593 文件** |
+> | 种子指纹 | `8F0CC7CA`（`qcc_zh_seed.exe` SHA256 前 8 位） |
 >
 > **数字会过期。** 主线约 **1.5 提交/小时**：30 小时可前进 ~46 提交、~4 代不动点。
 > 想知道**现在**的准确值，跑：
@@ -79,6 +79,54 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 > 若你手里的快照与上表不符，**一律以仓库最新提交为准**。
 > 重生成本块的命令：`powershell -File scripts/gen_readme_status.ps1`
 <!-- GEN:STATUS:END -->
+
+
+## ⚡ 性能（实测 · 2026-12-24 · 均可复跑）
+
+> **编译速度**和**生成代码速度**是两把不同的尺子，下面分开量。
+> 数字会过期（主线约 1.5 提交/小时）⟹ 以你自己跑出来的为准。
+
+### 编译速度
+
+| 项 | 优化前 | 优化后 | 复跑 |
+|:--|--:|--:|:--|
+| 自举链（三代收敛） | 84.6 s | **73.5 s** | `powershell -File scripts/build_zh.ps1 -NoSeed` |
+| `hello.c` 单文件 `-c` | 238.5 ms | **105.1 ms** | `qcc_zh_seed.exe -c bench/hello.c -o h.o` |
+| 码生成阶段 | 40 ms | **3 ms** | `qcc_zh_seed.exe --profile -c bench/hello.c -o h.o` |
+
+> `--profile` 是编译器内置剖面，会打出 `[TIME] 词法+宏展开=… 解析=… 码生成=… 对象写=…` 与词元/宏规模。
+
+### 表达式链：从 O(n²) 到线性
+
+- `1+1+…+1` **1000 项：37.9 s → 0.15 s**（码生成缓存线性化）
+- 同轮加 **表达式嵌套深度 16384 的 A5001 护栏** —— 超限**响亮拒绝**，不静默出产物
+- 复跑：`python scripts/check_expr_bounds.py`（13 条探针，约 10 秒）
+
+### 产物体积
+
+- `bench/hello.c`：开启 peep 后 **111,104 B → 29,184 B**
+- 对照 gcc -O0 同程序 **55,198 B**（比值 **0.53**，甲言产物更小）
+- 复跑：`qcc_zh_seed.exe -o hello.exe bench/hello.c`（本次实测 29,184 B）
+
+### 生成代码的运行速度（`bench/` 6 程序 · n=10 · warmup=2）
+
+| 程序 | 甲言 off | 甲言 peep | 甲言 optfull | gcc -O0（三轮区间） |
+|:--|--:|--:|--:|--:|
+| loopsum | 420.1 | **54.7** | 56.0 | 121.0–137.9 |
+| bigbench | 89.6 | 82.7 | 75.2 | 74.0–79.3 |
+| calls | 131.4 | 125.4 | **118.1** | 133.4–140.5 |
+| frames | 77.2 | 59.6 | 53.4 | 35.4–35.8 |
+| bitops | 82.7 | 74.8 | 56.5 | 31.7–36.5 |
+| ptrchain | 130.9 | 109.5 | 106.5 | 72.0–76.8 |
+
+单位 ms，越小越好；三轮全部 `eq=True`（结果与 gcc 逐个相符）。
+
+**如实写**：
+- **loopsum** 开启优化后 54.7 ms，与 gcc **-O2** 的 52.2–60.4 ms **持平**
+- **calls** 优于 gcc -O0（118.1 vs 133.4–140.5）
+- **frames / bitops / ptrchain 仍比 gcc -O0 慢 1.4–2.2×** —— 还没到 gcc 水平，如实标注
+- 复跑：`bench/*.c`（6 个基准程序）+ `bench/gcc_reference.json`（gcc 14.2.0 参照数据）
+
 
 > ## 🚀 新手上路（第一次来？先看这里）
 

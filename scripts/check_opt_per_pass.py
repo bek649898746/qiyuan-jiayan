@@ -1,7 +1,7 @@
 ﻿# -*- coding: utf-8 -*-
 """逐条 pass 精确对账判据器（plan Verification 1）
 
-对**每一类** pass 造一个最小触发输入（`.asm`），走真实链路
+对**每一类** pass 造一个最小触发输入（对外部文本级 pass `--no-ro` 隔离，保持逐类字节对账口径）（`.asm`），走真实链路
     `出厂 opt_zh → 出厂 asm_zh`（不需要编译器，秒级），然后断言三件事：
   ① 该类条数 > 0（读出厂优化器的分类计数行）；
   ② 其余各类条数 == 0（输入只触发该类，做到**逐类隔离**）；
@@ -393,7 +393,7 @@ for name, body, meta, target, *rest in CASES:
     txt = with_meta('_入口:\n' + body) if meta == '@AUTO' else '_入口:\n' + body + (meta or '')
     io.open(p, 'w', encoding='utf-8', newline='\n').write(txt)
     po = os.path.join(W, 'c_o.asm')
-    rc1, o1 = sh([OPT, p, '-o', po, '--no-16', '--cross', '--no-4b'])
+    rc1, o1 = sh([OPT, p, '-o', po, '--no-16', '--cross', '--no-4b', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
     rc2, o2 = sh([ASM, p, '-o', os.path.join(W, 'c_n.exe')])       # 不加优化链
     rc3, o3 = sh([ASM, po, '-o', os.path.join(W, 'c_o.exe')])      # 优化链
     if rc1 or rc2 or rc3:
@@ -470,7 +470,7 @@ for idx, (name, code, pat, want) in enumerate(matrix_cells()):
     p = os.path.join(W, 'x_%d.asm' % idx)
     po = os.path.join(W, 'x_%d_o.asm' % idx)
     io.open(p, 'w', encoding='utf-8', newline='\n').write(code)
-    rc1, o1 = sh([OPT, p, '-o', po, '--no-16', '--cross', '--no-4b'])
+    rc1, o1 = sh([OPT, p, '-o', po, '--no-16', '--cross', '--no-4b', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
     rc2, o2 = sh([ASM, p, '-o', os.path.join(W, 'x_%d_n.exe' % idx)])
     rc3, o3 = sh([ASM, po, '-o', os.path.join(W, 'x_%d_o.exe' % idx)])
     if rc1 or rc2 or rc3:
@@ -558,7 +558,7 @@ _ax_bad = 0
 for _i, (_op, _b, _sg, _d) in enumerate(_axis_cases()):
     _p = os.path.join(W, 'ax_%03d.asm' % _i)
     io.open(_p, 'w', encoding='utf-8', newline='\n').write(_axis_frame(_op))
-    _rc1, _o1 = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16'])
+    _rc1, _o1 = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
     _rc2, _o2 = sh([ASM, _p, '-o', _p + '.n.exe'])
     _rc3, _o3 = sh([ASM, _p + '.o.asm', '-o', _p + '.o.exe'])
     if _rc1 or _rc2 or _rc3:
@@ -589,7 +589,7 @@ for _i, (_op, _b, _sg, _d) in enumerate(_axis_cases()):
 for _i, (_nm, _pu, _de, _rd, _rs, _want) in enumerate(AX_COMMA):
     _p = os.path.join(W, 'cm_%02d.asm' % _i)
     io.open(_p, 'w', encoding='utf-8', newline='\n').write(_qframe(_pu, _de, _rd, _rs))
-    _rc, _o = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16'])
+    _rc, _o = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
     _rc2, _ = sh([ASM, _p, '-o', _p + '.n.exe'])
     _rc3, _ = sh([ASM, _p + '.o.asm', '-o', _p + '.o.exe'])
     _m = re.search(FOLDPAT, _o)
@@ -645,7 +645,7 @@ print()
 print('  == 结构终止闸（块终止子认全 + 野控流不许跨块转发）==')
 _p0 = os.path.join(W, 'g_base.asm')
 io.open(_p0, 'w', encoding='utf-8', newline='\n').write(_gate_cell(''))
-_rc0, _o0 = sh([OPT, _p0, '-o', _p0 + '.o.asm', '--cross', '--no-16'])
+_rc0, _o0 = sh([OPT, _p0, '-o', _p0 + '.o.asm', '--cross', '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
 _b0 = _blocks(_o0)
 _m0 = re.search(XBLKPAT, _o0)
 _f0 = int(_m0.group(1)) if _m0 else 0
@@ -654,7 +654,7 @@ _gbad = 0
 for _i, _mn in enumerate(['无操作'] + CTRL_MNS + CALLMNS):
     _p = os.path.join(W, 'g_%d.asm' % _i)
     io.open(_p, 'w', encoding='utf-8', newline='\n').write(_gate_cell(_mn))
-    _rc, _out = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16'])
+    _rc, _out = sh([OPT, _p, '-o', _p + '.o.asm', '--cross', '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
     _bl = _blocks(_out)
     _m = re.search(XBLKPAT, _out)
     _fw = int(_m.group(1)) if _m else 0

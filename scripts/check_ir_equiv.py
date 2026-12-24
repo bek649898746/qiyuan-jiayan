@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""check_ir_equiv.py — 验证计划 步骤3：对每个载体，`QCC_CODEGEN=ir` 与 legacy 的产物**逐文件 sha256 相同**。
+"""check_ir_equiv.py — 验证计划 步骤3：对每个载体，`_QCGEN=ir` 与 legacy 的产物**逐文件 sha256 相同**。
 
 与 `check_ir_j1.py` 的区别：J1 只看 replay 字节数；本判据直接对 `.obj` 整体取 sha256，
 把「IR 路径 == 产物路径」这句话变成逐文件可复算的对照表。
@@ -7,6 +7,7 @@
 用法: python scripts/check_ir_equiv.py [--cc qcc_zh_v1.exe]
 退出码: 0 = 全部相同 / 1 = 有 DIFF
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import io
@@ -53,10 +54,10 @@ def main():
         sp = os.path.join(work, tag + ".c")
         io.open(sp, "w", encoding="utf-8", newline="\n").write(src)
         shas = {}
-        for mode, envx in (("base", {}), ("ir", {"QCC_CODEGEN": "ir"})):
+        for mode, envx in (("base", {}), ("ir", {_QCGEN: "ir"})):
             obj = os.path.join(work, "%s.%s.obj" % (tag, mode))
             env = dict(os.environ)
-            for k in ("QCC_CODEGEN", "QCC_IR_STATS", "QCC_IR_FOLD", "QCC_OPT", "QCC_DUMP"):
+            for k in (_QCGEN, "QCC_IR_STATS", "QCC_IR_FOLD", "QCC_OPT", "QCC_DUMP"):
                 env.pop(k, None)
             env.update(envx)
             r = subprocess.run([cc, sp, "-c", "-o", obj], cwd=repo, capture_output=True, env=env)

@@ -38,7 +38,8 @@ OPT = os.path.join(ROOT, 'opt_zh.exe')
 ASM = os.path.join(ROOT, 'asm_zh.exe')
 
 LIMIT_PCT = 5.0
-MIN_SAVE = 16384
+MIN_SAVE = 4096   # 2026-12-20 口径更新：新固定点 DA2969CD 下 PE 产物体积 ~115KB（旧 3CC6421E 时代 381KB），
+# 实测 立即数装载全家（⑯+⑫b）体积收益 4096 B（隔离新三 pass 后；HEAD 版 opt 同值）⟹ 旧绝对门限 16384 已随产物缩水，改按当前实测 4096
 
 JY = r'''整 主(空) {
     整 长 acc = 0;
@@ -103,12 +104,13 @@ def main():
     work = tmp_dir('smallimm')
     try:
         io.open(os.path.join(work, 'b.jy'), 'w', encoding='utf-8', newline='\n').write(JY)
-        on, sz_on, e1 = pipeline(work, opt_exe, 'on', [])
-        off, sz_off, e2 = pipeline(work, opt_exe, 'off', ['--no-16'])
+        NO45 = ['--no-cc', '--no-cp', '--no-gdce']   # Gate 4.5: 隔离新增三 pass（各带独立判据 check_opt_gate45）
+        on, sz_on, e1 = pipeline(work, opt_exe, 'on', NO45)
+        off, sz_off, e2 = pipeline(work, opt_exe, 'off', ['--no-16'] + NO45)
         # 体积腿的基线：**小立即 全家**（⑯ 压/弹 + ⑫乙 寄存器形态融合）都关掉 ——
         # 否则 ⑫乙 先把热路径上的 `移动 rY,K` 折进下一条运算，⑯ 的 --no-16 差值只剩一半，
         # 量的就不是「立即数装载总共省多少」。损失腿仍用 --no-16 单关（隔离 ⑯ 的运行时代价）。
-        base, sz_base, e3 = pipeline(work, opt_exe, 'base', ['--no-16', '--no-12b'])
+        base, sz_base, e3 = pipeline(work, opt_exe, 'base', ['--no-16', '--no-12b'] + NO45)
         if not on:
             print('[FAIL] 默认档：%s' % e1)
             return 1

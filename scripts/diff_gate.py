@@ -36,7 +36,7 @@ FAMILIES = ['types', 'vararg', 'layout', 'ctrl', 'expr', 'alignas', 'ginit', 'st
 # 非零分母保护: 除法/取模右操作数用 "lit" (安全字面量) 或 "(x)+lit"
 SAFE_INT = [1, 2, 3, 5, 7, 11, 100]
 SAFE_VAL = [0, 1, 2, 3, 7, 10, 100, 255, 1000, -1, -5]
-CHAR_VAL = list(range(0, 128))              # char 只用 0..127 (qcc unsigned 约定)
+CHAR_VAL = list(range(0, 128))              # char 只用 0..127（G2.1 @SEM char_signedness=signed 后仍安全：避开符号性差异）
 UINT32_EDGE = [0, 1, 2, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFE, 0xFFFFFFFF]
 LL64_EDGE = [0, 1, 2, 0x7FFFFFFFFFFFFFFF, 0x8000000000000000, 0xFFFFFFFFFFFFFFFF]
 

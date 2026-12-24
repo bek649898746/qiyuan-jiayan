@@ -120,6 +120,12 @@ double atof(const char *s) {
     return r;
 }
 
+/* ---- C99 7.20.1.3: strtof / strtold — shared runtime path (msvcrt.dll only exports strtod;
+   ucrtbase has strtof/strtold but 甲言 links msvcrt, so provide float/long-double wrappers here;
+   甲言 long double 与 double 同为 8 字节).  -c 模式不前插运行时，仍靠 后聚/标分 共享声明面。 ---- */
+float strtof(const char *s, char **endp) { return (float)strtod(s, endp); }
+long double strtold(const char *s, char **endp) { return strtod(s, endp); }
+
 /* ---- string copy (inline strcpy's length bound is garbage for 2-arg calls) ---- */
 char *strcpy(char *d, const char *s) { /* fix M6: 标准签名（返回 d） */
     int i = 0;
@@ -633,6 +639,7 @@ static void __coro_wrap(void *param) { /* 纤维入口: 调用户 fn → 置完�
 }
 
 int coro_init(int *c, void *fn, void *arg) { /* 分配协程索引 + 建纤维 (独立栈, 未启动) */
+    if (__coro_cnt >= 64) { fprintf(stderr, "[GEN] 协程/生成器 实例 超过 64 上限 (拒绝越界写 fiber 表)\n"); exit(1); }
     int i = __coro_cnt; __coro_cnt = __coro_cnt + 1;
     *c = i;
     __coro_fn[i] = fn; __coro_arg[i] = arg; __coro_done[i] = 0;
@@ -642,6 +649,7 @@ int coro_init(int *c, void *fn, void *arg) { /* 分配协程索引 + 建纤维 (
 
 int coro_step(int *c) { /* 步进协程: 完成返回 0; 否则切到纤维跑一段 (直到 让出 或 fn 返回), 返回 1 运行中 */
     int i = *c;
+    if (i < 0 || i >= 64 || !__coro_fiber[i]) { fprintf(stderr, "[GEN] 步进: 无效协程实例 %d (未 协程() 初始化 或 越界)\n", i); exit(1); }
     if (__coro_done[i]) return 0;
     if (!__coro_main_ok) { __coro_main_fiber = ConvertThreadToFiber(0); __coro_main_ok = 1; } /* 主线程首次切纤维前转成纤维 */
     SwitchToFiber(__coro_fiber[i]);
@@ -649,6 +657,7 @@ int coro_step(int *c) { /* 步进协程: 完成返回 0; 否则切到纤维跑�
 }
 
 void __coro_yield(void) { /* 协程让出: 挂起当前纤维, 切回主流程 (主纤维) */
+    if (!__coro_main_fiber) { fprintf(stderr, "[GEN] 让出(): 只能在 协程/生成器 fiber 内调用 (当前 不在 fiber 上下文)\n"); exit(1); }
     SwitchToFiber(__coro_main_fiber);
 }
 
@@ -664,6 +673,7 @@ int __gen_init(int *g, void *fn, void *ctx) { return coro_init(g, fn, ctx); }
 
 int __gen_next(int *g, long long *v) { /* 步进生成器: 完成返回 0; 否则切 fiber 跑一段, *v = 产出 值, 返回 1 */
     int i = *g;
+    if (i < 0 || i >= 64 || !__coro_fiber[i]) { fprintf(stderr, "[GEN] 下一个: 无效生成器实例 %d (未 生成() 初始化 或 越界)\n", i); exit(1); }
     if (__coro_done[i]) return 0;
     if (!__coro_main_ok) { __coro_main_fiber = ConvertThreadToFiber(0); __coro_main_ok = 1; }
     __gen_act = i;
@@ -674,7 +684,8 @@ int __gen_next(int *g, long long *v) { /* 步进生成器: 完成返回 0; 否�
 }
 
 long long __gen_yield_v(long long v) { /* 生成器产出: 存值槽 → 挂起回主流程 (恢复后继续) */
-    if (__gen_act >= 0 && __gen_act < 64) __gen_val[__gen_act] = v;
+    if (!__coro_main_fiber || __gen_act < 0 || __gen_act >= 64) { fprintf(stderr, "[GEN] 产出/等候: 只能在 生成器/异步 fiber 内调用 (直接 调用 生成器 函数 非法)\n"); exit(1); }
+    __gen_val[__gen_act] = v;
     SwitchToFiber(__coro_main_fiber);
     return v;
 }
@@ -713,7 +724,10 @@ long long __eff_perform(int id, long long arg) { /* 执行 名(实参) —— �
 }
 
 long long __eff_take(void) { return __eff_arg; }          /* 效应参() —— 处理器 侧 取 实参 */
-void __eff_resume(long long v) { __eff_ret = v; SwitchToFiber(__eff_main); } /* 恢复(值) —— 处理器 侧 恢复 执行者 */
+void __eff_resume(long long v) { /* 恢复(值) —— 处理器 侧 恢复 执行者; 非 处理器 fiber 调用 会 SwitchToFiber(空) 崩 */
+    if (!__eff_main) { fprintf(stderr, "[EFF] 恢复(): 只能在 效应 处理器 fiber 内调用 (当前 未 安装 处理器)\n"); exit(1); }
+    __eff_ret = v; SwitchToFiber(__eff_main);
+}
 
 
 /* 接入 2026-08-28 P1 #6 引用计数 (Rc): 共享所有权, 运行时计数
@@ -798,6 +812,7 @@ void __cow_mutate(int **pp, int idx, int val) {
 /* 接入 2026-09-02 #80 异常ABI: 异常对象携带值 — 抛出 码, 值 → ex_val = 值; 试 { } 捕获 名 { } → 名 = ex_val (跨函数传播复用 #55 ex_pending/throw_ex 用户定义) */
 int ex_pending = 0; /* #148: 待定异常码 (0=无; 非零=有; 主源 若错/捕获 读) */
 int ex_val = 0;
+int __qcc_exc_depth = 0; /* 活跃 试 块深度：无本地捕获的 抛出 仅在深度>0 时终止本函数，深度=0 保持 C 模拟置状态继续 */
 int cur_ex_code = 0; /* #148: 最近异常码 (捕获 名 绑定用) */
 
 /* 接入 2026-09-02 #20c 惰性求值 (试吞): 惰性 x, f, a; → 声明 __lazy_x_set/__lazy_x_val 缓存;
@@ -1860,3 +1875,239 @@ long long __mulh(long long a, long long b) {
     if (b < 0) u -= (unsigned long long)a;
     return (long long)u;
 }
+
+/* ==== T5 (2026-12-19): C11 threads / POSIX pthread 真运行期 ====
+   pthread_create/thrd_create: CreateThread + 线程 trampoline (记录 return/retval);
+   mutex: Win32 CRITICAL_SECTION (pthread_mutex_t / mtx_t 布局 40B 对齐 compat_prelude);
+   cond: Win32 CONDITION_VARIABLE; tss/key: 动态解析 TlsAlloc/TlsSetValue/TlsGetValue。 */
+typedef struct { void *fn; void *arg; void *ret; void *h; } __qcc_pth_box;
+typedef struct { void *fn; void *arg; int ret; void *h; } __qcc_thrd_box;
+
+/* 线程/同步 Win32 原语动态解析 (同 __fx_init / __qcc_tls_init 口径):
+   这些 API 不在固定 IAT 槽表内 ⟹ 直接调用会落「未登记外部函数 → 恒返 0」静默兜底。
+   经 已导入 的 LoadLibraryA/GetProcAddress 解析一次并缓存 ⟹ 真调用, 零静默兜底。 */
+static unsigned long (*__qp_tid)(void) = 0;
+static void (*__qp_cs_init)(void *) = 0;
+static void (*__qp_cs_del)(void *) = 0;
+static void (*__qp_cs_enter)(void *) = 0;
+static void (*__qp_cs_leave)(void *) = 0;
+static int (*__qp_cs_try)(void *) = 0;
+static void (*__qp_cv_init)(void *) = 0;
+static int (*__qp_cv_wait)(void *, void *, unsigned long) = 0;
+static void (*__qp_cv_wake)(void *) = 0;
+static void (*__qp_cv_wakeall)(void *) = 0;
+static int __qcc_p_sync_tried = 0;
+static void __qcc_p_sync_init(void) {
+    void *k;
+    if (__qcc_p_sync_tried) return;
+    __qcc_p_sync_tried = 1;
+    k = load_library("kernel32.dll");
+    if (!k) return;
+    __qp_tid = get_proc_address(k, "GetCurrentThreadId");
+    __qp_cs_init = get_proc_address(k, "InitializeCriticalSection");
+    __qp_cs_del = get_proc_address(k, "DeleteCriticalSection");
+    __qp_cs_enter = get_proc_address(k, "EnterCriticalSection");
+    __qp_cs_leave = get_proc_address(k, "LeaveCriticalSection");
+    __qp_cs_try = get_proc_address(k, "TryEnterCriticalSection");
+    __qp_cv_init = get_proc_address(k, "InitializeConditionVariable");
+    __qp_cv_wait = get_proc_address(k, "SleepConditionVariableCS");
+    __qp_cv_wake = get_proc_address(k, "WakeConditionVariable");
+    __qp_cv_wakeall = get_proc_address(k, "WakeAllConditionVariable");
+}
+
+static unsigned long __stdcall __qcc_pth_tramp(void *p) {
+    __qcc_pth_box *b = (__qcc_pth_box *)p;
+    b->ret = ((void *(*)(void *))b->fn)(b->arg);
+    return 0;
+}
+static unsigned long __stdcall __qcc_thrd_tramp(void *p) {
+    __qcc_thrd_box *b = (__qcc_thrd_box *)p;
+    b->ret = ((int (*)(void *))b->fn)(b->arg);
+    return (unsigned long)b->ret;
+}
+int pthread_create(unsigned long long *t, const void *attr, void *(*start)(void *), void *arg) {
+    __qcc_pth_box *b;
+    (void)attr;
+    if (!t || !start) return 22;
+    b = (__qcc_pth_box *)malloc(sizeof(__qcc_pth_box));
+    if (!b) return 12;
+    b->fn = (void *)start; b->arg = arg; b->ret = 0; b->h = 0;
+    b->h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_pth_tramp, (void *)b, 0, 0);
+    if (!b->h) { free(b); return 11; }
+    *t = (unsigned long long)(unsigned long long)b;
+    return 0;
+}
+int pthread_join(unsigned long long t, void **retval) {
+    __qcc_pth_box *b = (__qcc_pth_box *)(unsigned long long)t;
+    if (!b) return 22;
+    WaitForSingleObject(b->h, 0xFFFFFFFF);
+    CloseHandle(b->h);
+    if (retval) *retval = b->ret;
+    free(b);
+    return 0;
+}
+int pthread_detach(unsigned long long t) { (void)t; return 0; }
+unsigned long long pthread_self(void) {
+    unsigned long id = 0;
+    __qcc_p_sync_init();
+    if (__qp_tid) id = __qp_tid();
+    return (unsigned long long)id;
+}
+int pthread_equal(unsigned long long a, unsigned long long b) { return a == b; }
+void pthread_exit(void *retval) { (void)retval; _exit_proc(0); }
+
+int pthread_mutex_init(void *m, const void *attr) {
+    (void)attr; if (!m) return 22; __qcc_p_sync_init();
+    if (__qp_cs_init) __qp_cs_init(m);
+    return 0;
+}
+int pthread_mutex_destroy(void *m) {
+    if (!m) return 22; __qcc_p_sync_init();
+    if (__qp_cs_del) __qp_cs_del(m);
+    return 0;
+}
+int pthread_mutex_lock(void *m) {
+    if (!m) return 22; __qcc_p_sync_init();
+    if (__qp_cs_enter) __qp_cs_enter(m);
+    return 0;
+}
+int pthread_mutex_unlock(void *m) {
+    if (!m) return 22; __qcc_p_sync_init();
+    if (__qp_cs_leave) __qp_cs_leave(m);
+    return 0;
+}
+int pthread_mutex_trylock(void *m) {
+    if (!m) return 22; __qcc_p_sync_init();
+    if (!__qp_cs_try) return 16;
+    return __qp_cs_try(m) ? 0 : 16;
+}
+int pthread_mutexattr_init(unsigned long long *a) { if (a) *a = 0; return 0; }
+int pthread_mutexattr_destroy(unsigned long long *a) { (void)a; return 0; }
+int pthread_mutexattr_settype(unsigned long long *a, int t) { (void)a; (void)t; return 0; }
+
+int pthread_cond_init(void *c, const void *attr) {
+    (void)attr; if (!c) return 22; __qcc_p_sync_init();
+    if (__qp_cv_init) __qp_cv_init(c);
+    return 0;
+}
+int pthread_cond_destroy(void *c) { (void)c; return 0; }
+int pthread_cond_wait(void *c, void *m) {
+    if (!c || !m) return 22; __qcc_p_sync_init();
+    if (__qp_cv_wait) __qp_cv_wait(c, m, 0xFFFFFFFF);
+    return 0;
+}
+int pthread_cond_timedwait(void *c, void *m, const void *ts) { (void)ts; return pthread_cond_wait(c, m); }
+int pthread_cond_signal(void *c) {
+    if (!c) return 0; __qcc_p_sync_init();
+    if (__qp_cv_wake) __qp_cv_wake(c);
+    return 0;
+}
+int pthread_cond_broadcast(void *c) {
+    if (!c) return 0; __qcc_p_sync_init();
+    if (__qp_cv_wakeall) __qp_cv_wakeall(c);
+    return 0;
+}
+int pthread_sigmask(int how, const void *set, void *old) { (void)how; (void)set; (void)old; return 0; }
+int pthread_setcancelstate(int s, int *old) { (void)s; (void)old; return 0; }
+
+static void *(*__qcc_t_alloc)(void) = 0;
+static int (*__qcc_t_free)(unsigned long) = 0;
+static int (*__qcc_t_set)(unsigned long, void *) = 0;
+static void *(*__qcc_t_get)(unsigned long) = 0;
+static int __qcc_t_tried = 0;
+static void __qcc_tls_init(void) {
+    void *k;
+    if (__qcc_t_tried) return;
+    __qcc_t_tried = 1;
+    k = load_library("kernel32.dll");
+    if (!k) return;
+    __qcc_t_alloc = get_proc_address(k, "TlsAlloc");
+    __qcc_t_free = get_proc_address(k, "TlsFree");
+    __qcc_t_set = get_proc_address(k, "TlsSetValue");
+    __qcc_t_get = get_proc_address(k, "TlsGetValue");
+}
+int pthread_key_create(unsigned int *k, void (*dtor)(void *)) {
+    (void)dtor;
+    if (!k) return 22;
+    __qcc_tls_init();
+    if (!__qcc_t_alloc) return 11;
+    *k = (unsigned int)(unsigned long)__qcc_t_alloc();
+    return 0;
+}
+int pthread_key_delete(unsigned int k) {
+    __qcc_tls_init();
+    if (__qcc_t_free) __qcc_t_free((unsigned long)k);
+    return 0;
+}
+int pthread_setspecific(unsigned int k, const void *v) {
+    __qcc_tls_init();
+    if (!__qcc_t_set) return 11;
+    return __qcc_t_set((unsigned long)k, (void *)v) ? 0 : 1;
+}
+void *pthread_getspecific(unsigned int k) {
+    __qcc_tls_init();
+    if (!__qcc_t_get) return 0;
+    return __qcc_t_get((unsigned long)k);
+}
+
+/* C11 threads.h */
+int thrd_create(unsigned long long *t, int (*fn)(void *), void *arg) {
+    __qcc_thrd_box *b;
+    if (!t || !fn) return 2;
+    b = (__qcc_thrd_box *)malloc(sizeof(__qcc_thrd_box));
+    if (!b) return 3;
+    b->fn = (void *)fn; b->arg = arg; b->ret = 0; b->h = 0;
+    b->h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_thrd_tramp, (void *)b, 0, 0);
+    if (!b->h) { free(b); return 2; }
+    *t = (unsigned long long)(unsigned long long)b;
+    return 0;
+}
+int thrd_join(unsigned long long t, int *res) {
+    __qcc_thrd_box *b = (__qcc_thrd_box *)(unsigned long long)t;
+    if (!b) return 2;
+    WaitForSingleObject(b->h, 0xFFFFFFFF);
+    CloseHandle(b->h);
+    if (res) *res = b->ret;
+    free(b);
+    return 0;
+}
+int thrd_detach(unsigned long long t) { (void)t; return 0; }
+unsigned long long thrd_current(void) {
+    unsigned long id = 0;
+    __qcc_p_sync_init();
+    if (__qp_tid) id = __qp_tid();
+    return (unsigned long long)id;
+}
+int thrd_equal(unsigned long long a, unsigned long long b) { return a == b; }
+void thrd_exit(int res) { _exit_proc(res); }
+void thrd_yield(void) { Sleep(0); }
+int thrd_sleep(const void *dur, void *rem) {
+    (void)rem;
+    if (dur) Sleep((unsigned long)(((const unsigned long long *)dur)[0] * 1000));
+    else Sleep(1);
+    return 0;
+}
+int mtx_init(void *m, int type) { (void)type; return pthread_mutex_init(m, 0); }
+void mtx_destroy(void *m) { pthread_mutex_destroy(m); }
+int mtx_lock(void *m) { return pthread_mutex_lock(m); }
+int mtx_trylock(void *m) { return pthread_mutex_trylock(m); }
+int mtx_timedlock(void *m, const void *ts) { (void)ts; return pthread_mutex_lock(m); }
+int mtx_unlock(void *m) { return pthread_mutex_unlock(m); }
+int cnd_init(void *c) { return pthread_cond_init(c, 0); }
+void cnd_destroy(void *c) { pthread_cond_destroy(c); }
+int cnd_signal(void *c) { return pthread_cond_signal(c); }
+int cnd_broadcast(void *c) { return pthread_cond_broadcast(c); }
+int cnd_wait(void *c, void *m) { return pthread_cond_wait(c, m); }
+int cnd_timedwait(void *c, void *m, const void *ts) { (void)ts; return pthread_cond_wait(c, m); }
+int tss_create(unsigned int *key, void (*dtor)(void *)) {
+    __qcc_tls_init();
+    (void)dtor;
+    if (!key) return 2;
+    if (!__qcc_t_alloc) return 2;
+    *key = (unsigned int)(unsigned long)__qcc_t_alloc();
+    return 0;
+}
+void tss_delete(unsigned int key) { __qcc_tls_init(); if (__qcc_t_free) __qcc_t_free((unsigned long)key); }
+void *tss_get(unsigned int key) { __qcc_tls_init(); if (!__qcc_t_get) return 0; return __qcc_t_get((unsigned long)key); }
+int tss_set(unsigned int key, void *val) { __qcc_tls_init(); if (!__qcc_t_set) return 2; return __qcc_t_set((unsigned long)key, val) ? 0 : 2; }
+void call_once(int *flag, void (*func)(void)) { if (flag && func && !*flag) { func(); *flag = 1; } }

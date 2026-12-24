@@ -18,6 +18,7 @@ KNOWN_BAD 是**诚实登记**：列出「已知违反本判据」的载体（值
 用法: python scripts/check_ir_silent_neg.py [--cc <exe>]
 退出码: 0 通过 ; 1 失败 ; 2 环境未就绪
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -357,10 +358,10 @@ def build(cc, src, out, ir, work):
     p = os.path.join(work, src if src.endswith('.c') else src)
     env = dict(os.environ)
     env['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
-    env.pop('QCC_CODEGEN', None)
+    env.pop(_QCGEN, None)
     env.pop('QCC_IR_STATS', None)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     for e in ('', '.obj', '.o'):
         q = out + e
         if os.path.exists(q):

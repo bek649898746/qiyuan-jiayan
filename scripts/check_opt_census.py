@@ -12,6 +12,14 @@
 
 用法: python scripts/check_opt_census.py [<in.asm>] [--selftest]
 退出码: 0 = 逐类一致 ; 1 = 不一致
+
+2026-12-23（ROAD-20261223-OPT-CENSUS-STALE 根治）口径：本判据 只对账「旧 ①–⑨ 类」的镜像判据 × 出厂工具；
+G6.x 中端/新 pass（装填融合/载符扩/载移折/移符折/压栈折/比帧折/载重取… 以及 重取扫/门45/G-DCE 等预扫）会
+抢先改写 旧类 的输入形态（例：`取栈64 rX,[rsp+0]` 被重取扫先删 ⟹ 旧 ② 计数 0；`移动 r0,K` 被装填融合先折），
+故 全开通道 上镜像与工具计数天然漂移（G6.x 后的既有老化）。修法 = 驱动默认出厂工具时**自动隔离**所有可关的
+中端/新 pass（从 opt_zh.jy 源码提取 `--no-<X>`；旧 ①–⑨ 开关 `--no-1..9` 保留开，`--no-cfg/--no-live` 为
+必需 pass 不可关）⟹ 在与镜像同口径的隔离通道里逐类互证。新 pass 的隔离/产物差/全开计数分别由
+check_opt_gate6.py / check_opt_per_pass.py / check_opt_switches.py 覆盖。`--opt <其他 exe>`（负控入口）不附加隔离开关。
 """
 import io, os, re, sys, collections, subprocess
 import qcc_tmp  # noqa: F401  —— 引入子进程超时护栏（ORD-122）
@@ -171,8 +179,23 @@ def mirror(lines):
     return c
 
 
+def _iso_flags():
+    """从 opt_zh.jy 源码提取全部可关的 `--no-<X>`（排除旧 ①–⑨ 的 bitmask 1..9 与必需 pass cfg/live）—— 隔离通道 = 镜像口径。"""
+    try:
+        src = io.open(os.path.join(ROOT, 'srclib', 'opt_zh.jy'), encoding='utf-8', errors='replace').read()
+    except Exception:
+        return []
+    names = re.findall(r'strcmp\(argv\[i\], "--no-([A-Za-z0-9]+)"\)', src)
+    keep_off = {'1', '2', '3', '4', '5', '6', '7', '8', '9', 'cfg', 'live'}
+    return ['--no-' + n for n in names if n not in keep_off]
+
+ISO_FLAGS = _iso_flags()
+
 def tool_counts(p):
-    r = subprocess.run([OPT, p, '-o', p + '.out'], capture_output=True)
+    cmd = [OPT, p, '-o', p + '.out']
+    if os.path.abspath(OPT) == os.path.join(ROOT, 'opt_zh.exe') and ISO_FLAGS:
+        cmd += ISO_FLAGS
+    r = subprocess.run(cmd, capture_output=True)
     o = (r.stdout + r.stderr).decode('utf-8', 'replace')
     m = re.search(r'优化 \d+ 处 \[([^\]]*)\]', o)
     if not m:

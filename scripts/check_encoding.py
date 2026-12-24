@@ -18,7 +18,8 @@ SKIP_DIRS = ('.git', 'node_modules', 'target', 'quarantine', '_archived',
              '_retired', 'scratch', 'memory', '.openclaw', '__pycache__')
 # 故意的非 UTF-8 输入：A6085 (字符串字面量 UTF-8 规范性校验) 的负锚 **必须** 内含 0xFF 0xFE，
 # 否则它测不到“非法字节必红”。这不是待修项，是测试夹具。
-ALLOW = ('scripts/feat_zh_utf8269_neg.c',)
+ALLOW = ('scripts/feat_zh_utf8269_neg.c',
+         'tools/err_anchors/err_A6085_v1.c', 'tools/err_anchors/err_A6085_v2.c')
 
 
 def tracked_files(root):

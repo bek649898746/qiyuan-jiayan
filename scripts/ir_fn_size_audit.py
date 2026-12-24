@@ -7,6 +7,7 @@
 
 用法: python scripts/ir_fn_size_audit.py --cc build/stU0.exe [--files lvm.c,lstrlib.c] [--min 16]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -23,9 +24,9 @@ WORK = os.path.join(REPO, 'build', 'fnsize')
 def build(cc, path, out, ir):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     r = subprocess.run([cc, path, '-c', '-o', out], capture_output=True, env=env, cwd=REPO)
     return r.returncode == 0
 

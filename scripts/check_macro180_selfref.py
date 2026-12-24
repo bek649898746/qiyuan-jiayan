@@ -33,7 +33,10 @@ def main():
     # ⓪ 正锚：合法宏链 / 宏内宏展开正常（闸内正锚 feat_zh_macro180_chain_ok.c）
     pos_src = os.path.join('scripts', 'feat_zh_macro180_chain_ok.c')
     pos_exe = os.path.join(TMP, 'chain.exe')
-    rp = subprocess.run([CC, '-I', PRE, pos_src, '-o', pos_exe], capture_output=True, timeout=180)
+    # 2026-12-19 修正判据工具: 原 三 处 传 `-I compat_prelude.h` (把 .h 文件 当 头搜索目录) —— 对 甲言
+    # 锚 反而 让 产物 不 调 格式化 (exe 11818B 且 stdout 空, rc=0) ⟹ 正锚 假红; 直接 编译 正确 输出
+    # `MAC180 42 42`。甲言 锚 不依赖 compat_prelude.h（内建头 映射 自带 stdio）⟹ 去掉 -I PRE。
+    rp = subprocess.run([CC, pos_src, '-o', pos_exe], capture_output=True, timeout=180)
     out = ''
     rc_run = -1
     if rp.returncode == 0:
@@ -46,7 +49,7 @@ def main():
 
     # ① 自引用：不超时 + rc!=0 + A1001
     try:
-        r = subprocess.run([CC, '-I', PRE, '-c', ANCHOR, '-o', os.path.join(TMP, 'a.o')],
+        r = subprocess.run([CC, '-c', ANCHOR, '-o', os.path.join(TMP, 'a.o')],
                            capture_output=True, timeout=30)
         msg = ((r.stdout or b'') + (r.stderr or b'')).decode('utf-8', 'replace')
         timed_out = False
@@ -61,7 +64,7 @@ def main():
     plain = src.replace('// @EXPECTED compile_fail\n', '').replace('#define SELF(x) SELF(x)', '#define SELF(x) (x + 1)')
     p = os.path.join(TMP, 'plain.c')
     open(p, 'w', encoding='utf-8').write(plain)
-    r2 = subprocess.run([CC, '-I', PRE, '-c', p, '-o', os.path.join(TMP, 'p.o')],
+    r2 = subprocess.run([CC, '-c', p, '-o', os.path.join(TMP, 'p.o')],
                         capture_output=True, timeout=60)
     m2 = ((r2.stdout or b'') + (r2.stderr or b'')).decode('utf-8', 'replace')
     ok2 = (r2.returncode == 0)

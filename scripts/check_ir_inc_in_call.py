@@ -27,6 +27,7 @@
 用法: python scripts/check_ir_inc_in_call.py [--cc <exe>] [--func 不安全标] [--keep]
 退出码: 0 = 通过；1 = 判红（缺陷仍在）；2 = 环境未就绪
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -153,9 +154,9 @@ def disasm_norm(path, v, sz):
 def compile_one(cc, out, ir, work):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     r = subprocess.run([cc, SRC, '-c', '-o', out], capture_output=True, env=env, cwd=ROOT)
     if r.returncode != 0:
         sys.stderr.write('[ERR] %s 编译失败 rc=%d\n%s\n' % (cc, r.returncode,

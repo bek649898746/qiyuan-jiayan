@@ -5,6 +5,7 @@
 目的：字节等价是「一致性」目标；本脚本回答更本质的问题：**IR 后端生成的代码语义是否正确**。
 覆盖：指针后自增写、结构体成员、数组下标、指针数组、函数指针、浮点、switch、循环、递归、字符串。
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import os, subprocess, sys
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -85,9 +86,9 @@ def run_case(name, code):
         exe = os.path.join(WORK, '%s_%s.exe' % (name, tag))
         env = dict(os.environ)
         if env_ir:
-            env['QCC_CODEGEN'] = 'ir'
+            env[_QCGEN] = 'ir'
         else:
-            env.pop('QCC_CODEGEN', None)
+            env.pop(_QCGEN, None)
         c = subprocess.run([CC, src, '-o', exe], capture_output=True, env=env, cwd=REPO)
         if c.returncode != 0:
             outs[tag] = ('COMPILE-FAIL', (c.stdout or b'')[-300:].decode('utf-8', 'replace'))

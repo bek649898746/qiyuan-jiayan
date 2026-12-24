@@ -1,15 +1,17 @@
 // @EXPECTED exit:0
 // 回归: 指针变量按元素宽度存储 (case-10 pe 分支, fix 2026-08-09)
 // 覆盖: 整*写4字节 / 字节*写1 / 短*写2 / 无短*写2 — 且不污染相邻字节
+// R4-D5 (2026-12-22 虾米): 测试源 char buf → unsigned char (裸 char 默认 signed:
+// buf[6]=0xCD 读回 -51 != 0xCD; gcc -O0 同文件也 exit 3); 断言不改。
 #include <stdio.h>
 int main(void) {
-    char buf[16];
+    unsigned char buf[16];
     int i;
     int *ip;
-    char *cp;
+    unsigned char *cp;
     short *sp;
     unsigned short *usp;
-    for (i = 0; i < 16; i++) buf[i] = (char)(i + 1);
+    for (i = 0; i < 16; i++) buf[i] = (unsigned char)(i + 1);
 
     ip = (int*)&buf[0];
     *ip = 0x78563412;

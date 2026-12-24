@@ -492,6 +492,52 @@ static void add_builtin_errno(void) {
     obj_n++;
 }
 
+/* ---------- 内置 compiler_flags: compat_prelude.h extern const char *compiler_flags，多 .o 链接时提供唯一定义 ---------- */
+static void add_builtin_compiler_flags(void) {
+    JObj *o = &objs[obj_n];
+    o->filename = "<builtin-compiler-flags>";
+    o->nsec = 1;
+    o->secs[0].data = (uint8_t*)calloc(8, 1); /* const char *compiler_flags = 0; */
+    o->secs[0].size = 8;
+    o->secs[0].align = 8;
+    memcpy(o->secs[0].name, ".data", 5);
+    o->nsym = 1;
+    o->syms = (JSym*)calloc(1, sizeof(JSym));
+    strcpy(o->syms[0].name, "compiler_flags");
+    o->syms[0].value = 0;
+    o->syms[0].sec = 1;
+    o->syms[0].sc = 2; /* 定义 */
+    o->nrel = (int*)calloc(1, sizeof(int));
+    o->rel_off = (int*)calloc(1, sizeof(int));
+    o->nrel[0] = 0;
+    o->rels = NULL;
+    if (obj_n >= MAX_OBJS) { fprintf(stderr, "jyld: too many object files (%d)\n", obj_n); exit(1); }
+    obj_n++;
+}
+
+/* ---------- 内置 __qcc_exc_depth: 异常 试 块深度计数器，多 .o 链接时提供唯一定义 ---------- */
+static void add_builtin_exc_depth(void) {
+    JObj *o = &objs[obj_n];
+    o->filename = "<builtin-exc-depth>";
+    o->nsec = 1;
+    o->secs[0].data = (uint8_t*)calloc(4, 1); /* int __qcc_exc_depth = 0; */
+    o->secs[0].size = 4;
+    o->secs[0].align = 4;
+    memcpy(o->secs[0].name, ".data", 5);
+    o->nsym = 1;
+    o->syms = (JSym*)calloc(1, sizeof(JSym));
+    strcpy(o->syms[0].name, "__qcc_exc_depth");
+    o->syms[0].value = 0;
+    o->syms[0].sec = 1;
+    o->syms[0].sc = 2;
+    o->nrel = (int*)calloc(1, sizeof(int));
+    o->rel_off = (int*)calloc(1, sizeof(int));
+    o->nrel[0] = 0;
+    o->rels = NULL;
+    if (obj_n >= MAX_OBJS) { fprintf(stderr, "jyld: too many object files (%d)\n", obj_n); exit(1); }
+    obj_n++;
+}
+
 /* ---------- 内置 __qcc_heap_counter: qcc -c 内建 malloc/calloc 的共享堆计数器 ---------- */
 static void add_builtin_heap_counter(void) {
     JObj *o = &objs[obj_n];
@@ -1392,6 +1438,26 @@ static int resolve_all(void) {
             ge->obj = obj_n - 1;
             ge->sym = 0;
             ge->defined = 1;
+        }
+    }
+    /* compiler_flags 变量: compat_prelude.h extern const char *compiler_flags → 提供唯一定义 */
+    {
+        GSym *gc = gsym_add("compiler_flags");
+        if (!gc->defined) {
+            add_builtin_compiler_flags();
+            gc->obj = obj_n - 1;
+            gc->sym = 0;
+            gc->defined = 1;
+        }
+    }
+    /* __qcc_exc_depth: 异常 试 深度计数器 → 提供唯一定义 */
+    {
+        GSym *gd = gsym_add("__qcc_exc_depth");
+        if (!gd->defined) {
+            add_builtin_exc_depth();
+            gd->obj = obj_n - 1;
+            gd->sym = 0;
+            gd->defined = 1;
         }
     }
     /* qcc -c 内建 malloc/calloc 共享堆计数器: 多 .o 下提供唯一定义 */

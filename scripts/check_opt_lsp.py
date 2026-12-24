@@ -230,7 +230,8 @@ def main():
         return p
 
     def opt_run(src, dst):
-        r = run([opt, src, '-o', dst, '--no-16'])
+        # `--no-ro/--no-la/--no-bj/--no-ie` 隔离文本级 pass（Gate 6.15–6.18）；本判据只验 LSP 类 的槽提升/隔离/负控
+        r = run([opt, src, '-o', dst, '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
         txt = (r.stdout + r.stderr).decode('utf-8', 'replace')
         return r.returncode, txt
 
@@ -278,7 +279,10 @@ def main():
 
     # ---------------- B. 负控 ----------------
     outB = os.path.join(a.work, 'lsp_iso_nometa_o.asm')
-    rcB, txtB = opt_run(noA, outB)
+    # B 负控只验「元数据依赖的结构层」：`--no-ro` 隔离文本级 循环旋转（Gate 6.15，不依赖元数据）
+    rB = run([opt, noA, '-o', outB, '--no-16', '--no-ro', '--no-la', '--no-bj', '--no-ie', '--no-bf', '--no-jc', '--no-sl', '--no-ef', '--no-pp', '--no-ls', '--no-mf', '--no-fm', '--no-ic', '--no-pm', '--no-cm', '--no-lc'])
+    txtB = (rB.stdout + rB.stderr).decode('utf-8', 'replace')
+    rcB = rB.returncode
     if rcB != 0:
         fails.append('B 负控: 优化器 rc=%d' % rcB)
     else:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""IR 侧「逐函数字节尺」—— 主源两路径（legacy / QCC_CODEGEN=ir）的函数级字节数对账。
+"""IR 侧「逐函数字节尺」—— 主源两路径（legacy / _QCGEN=ir）的函数级字节数对账。
 
 为什么需要它：AC3 要求主源 `.o` 两路径**逐字节相同**。整文件比字节只能给出「不相同」，
 无法指出「哪些函数、差多少」。本尺子按 COFF 符号边界切函数，逐函数比字节数，输出：
@@ -15,6 +15,7 @@
 
 证据落 {scratch}/ir_fn_size.log（由调用方决定 stdout 去向），脚本本身只打印。
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import io
 import os
@@ -91,9 +92,9 @@ def push11(path, funcname, cache={}):
 def build(cc, src, out, ir):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     r = subprocess.run([cc, src, '-c', '-o', out], env=env, capture_output=True)
     if r.returncode != 0:
         sys.stderr.write(r.stderr.decode('utf-8', 'replace'))

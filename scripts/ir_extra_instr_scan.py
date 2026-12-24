@@ -12,6 +12,7 @@
     python scripts\\ir_extra_instr_scan.py                # 全部 34 文件
     python scripts\\ir_extra_instr_scan.py lvm lfunc      # 只扫指定文件
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import os, re, sys, subprocess, difflib, collections
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -47,7 +48,7 @@ def dis(obj):
 
 def compile_one(src, mode, out):
     env = dict(os.environ)
-    env['QCC_CODEGEN'] = mode
+    env[_QCGEN] = mode
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     if os.path.exists(rt):
         env['QCC_RT_PATH'] = rt

@@ -2,7 +2,7 @@
 """check_opt_ir_fold.py — 优化器「接上产物路径」判据（常量折叠 = 真 IR pass，可开关）。
 
 判据（五条）：
-  1. `QCC_CODEGEN=ir` 的产物与 legacy **逐字节相同**（IR 路径 = 产物路径）；
+  1. `_QCGEN=ir` 的产物与 legacy **逐字节相同**（IR 路径 = 产物路径）；
   2. `QCC_IR_FOLD=1`（重放前折叠 L1）使产物**变小**且字节**改变** ⟹ pass 真在产物路径上；
   3. `QCC_DUMP=ir` 的 **pass 表**能区分开/关：开时出现 `末丙=9102` 且 `结果数>0`，关时无该 pass；
   4. 关闭 pass（不给 `QCC_IR_FOLD`，或 `QCC_OPT=none` / `QCC_OPT=legacy`）⟹ 产物**逐字节回到** `ir` 基线；
@@ -13,6 +13,7 @@
 用法: python scripts/check_opt_ir_fold.py [--cc qcc_zh_v1.exe] [--reps 5]
 退出码: 0 = PASS / 1 = RED
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import io
@@ -44,10 +45,10 @@ int main(void) { return f(3) + g(4) + (6 * 7); }
 
 MODES = [
     ("legacy", {}, False),
-    ("ir", {"QCC_CODEGEN": "ir"}, False),
-    ("ir+fold", {"QCC_CODEGEN": "ir", "QCC_IR_FOLD": "1"}, True),
-    ("ir+fold+OPT=none", {"QCC_CODEGEN": "ir", "QCC_IR_FOLD": "1", "QCC_OPT": "none"}, False),
-    ("ir+fold+OPT=legacy", {"QCC_CODEGEN": "ir", "QCC_IR_FOLD": "1", "QCC_OPT": "legacy"}, False),
+    ("ir", {_QCGEN: "ir"}, False),
+    ("ir+fold", {_QCGEN: "ir", "QCC_IR_FOLD": "1"}, True),
+    ("ir+fold+OPT=none", {_QCGEN: "ir", "QCC_IR_FOLD": "1", "QCC_OPT": "none"}, False),
+    ("ir+fold+OPT=legacy", {_QCGEN: "ir", "QCC_IR_FOLD": "1", "QCC_OPT": "legacy"}, False),
 ]
 
 
@@ -65,7 +66,7 @@ def text_size(path):
 
 def run_once(cc, repo, src, obj, extra, dump=False):
     env = dict(os.environ)
-    for k in ("QCC_CODEGEN", "QCC_IR_STATS", "QCC_IR_FOLD", "QCC_OPT", "QCC_DUMP"):
+    for k in (_QCGEN, "QCC_IR_STATS", "QCC_IR_FOLD", "QCC_OPT", "QCC_DUMP"):
         env.pop(k, None)
     env.update(extra)
     if dump:
@@ -136,9 +137,9 @@ def main():
 
     # 3) QCC_DUMP=ir 的 pass 表：开 ⟹ 9102 且 结果数>0；关 ⟹ 无 9102
     rc, dump_on, _w, _c = run_once(cc, repo, src, os.path.join(work, "d_on.obj"),
-                                   {"QCC_CODEGEN": "ir", "QCC_IR_FOLD": "1"}, dump=True)
+                                   {_QCGEN: "ir", "QCC_IR_FOLD": "1"}, dump=True)
     rc2, dump_off, _w2, _c2 = run_once(cc, repo, src, os.path.join(work, "d_off.obj"),
-                                       {"QCC_CODEGEN": "ir"}, dump=True)
+                                       {_QCGEN: "ir"}, dump=True)
     m_on = re.search(r"pass\[\d+\] 末丙=9102 结果数=(\d+)", dump_on)
     has_off = re.search(r"末丙=9102", dump_off) is not None
 

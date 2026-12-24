@@ -1,0 +1,32 @@
+{
+  "schema": "jiayan-semantics-landings/1",
+  "source": "srclib_jiayan/qcc_zh.jy",
+  "required_keys": {
+    "char_signedness": {"allowed": ["signed", "unsigned"]},
+    "pointer_width": {"allowed": ["4", "8"]},
+    "int_width": {"allowed": ["2", "4", "8"]},
+    "volatile": {"allowed": ["guard", "ignore"]},
+    "atomic": {"allowed": ["guard", "ignore"]},
+    "restrict": {"allowed": ["ignore", "alias"]}
+  },
+  "generated_blocks": {
+    "SUPPORT_MATRIX.md": [
+      "int_width",
+      "char_signedness",
+      "pointer_width",
+      "volatile",
+      "restrict",
+      "atomic",
+      "char_signedness_limits",
+      "volatile_atomic_limits"
+    ],
+    "tests/qcc/regress_union.c": ["char_signedness"]
+  },
+  "publish_blocks": ["char_signedness", "char_signedness_limits"],
+  "fixed_landings": [
+    {"key": "char_signedness", "path": "tools/semantic_anchors/anchors/41_plain_char_sign.c", "kind": "anchor41"},
+    {"key": "char_signedness", "path": "scripts/check_ir_rootfix_2344.py", "kind": "rootfix2344"},
+    {"key": "char_signedness", "path": "memory/atlas/_SETTLED.md", "kind": "settled_s1"},
+    {"key": "char_signedness", "path": "srclib_jiayan/qcc_zh.jy", "kind": "source_fix_2344"}
+  ]
+}

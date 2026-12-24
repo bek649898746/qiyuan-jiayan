@@ -3,7 +3,7 @@
 """check_ir_owns_codegen —— IR 真接管判据（施工单 `_施工单_IR路线_单一入口`）。
 
 七条：
-  A1 · 骨架等价（常数）：`int f(void){ return 42; }` 两路径（默认 vs QCC_CODEGEN=ir）`-c` 产物逐字节相同。
+  A1 · 骨架等价（常数）：`int f(void){ return 42; }` 两路径（默认 vs _QCGEN=ir）`-c` 产物逐字节相同。
   A2 · 骨架等价（变量/抽载）：`int f(void){ int x = 7; return x; }` 同上。
   A3 · 子链等价（二元 x+1）：`int f(int x){ return x + 1; }` 同上。
   B  · 未实现必报：`int f(int x){ return x + 1; }` + IR 模式 ⟹ rc!=0 且 stderr 含 `IR-BACKEND-UNIMPL`。
@@ -18,6 +18,7 @@
 
 用法: python scripts/check_ir_owns_codegen.py [--cc qcc_zh_v1.exe] [--old-cc qcc_zh_seed.exe] [--work <dir>]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import hashlib
 import io
@@ -47,7 +48,7 @@ E_SRC = ('int snprintf(char *, unsigned long long, const char *, ...);\n'       
 
 def run(cmd, env=None, t=600):
     e = dict(os.environ)
-    e.pop('QCC_CODEGEN', None)
+    e.pop(_QCGEN, None)
     e.pop('QCC_IR_STATS', None)
     e.pop('QCC_IR_MUTATE', None)
     if env:
@@ -138,7 +139,7 @@ def main():
 
     def build(cc, src, tag, ir, mode='-c', extra=None):
         out = os.path.join(W, tag)
-        env = {'QCC_CODEGEN': 'ir'} if ir else {}
+        env = {_QCGEN: 'ir'} if ir else {}
         if extra:
             env.update(extra)
         r = run([cc, src, mode, '-o', out], env)

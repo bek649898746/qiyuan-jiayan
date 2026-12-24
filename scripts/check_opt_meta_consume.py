@@ -46,7 +46,7 @@ DCE_META = '''; @QCCMETA 1 ins=3 funcs=1 loops=0 nodes=4
 '''
 
 FUSE11 = '''_入口:
-    移动 r0, 0
+    移动 r0, 1000
     压栈 r0
     移动 r0, 5
     弹栈 r3
@@ -60,7 +60,7 @@ FUSE11 = '''_入口:
     返回
 '''
 FUSE12 = '''_入口:
-    移动 r0, 0
+    移动 r0, 1000
     压栈 r0
     移动 r0, 5
     弹栈 r3
@@ -113,8 +113,8 @@ CLASS_KEYS = [
 ]
 
 
-def run(cmd, timeout=None):
-    return subprocess.run(cmd, capture_output=True, timeout=timeout)
+def run(cmd, timeout=None, env=None):
+    return subprocess.run(cmd, env=env, capture_output=True, timeout=timeout)
 
 
 def parse_classes(out):
@@ -274,7 +274,9 @@ def main():
     src = os.path.join(a.work, 'real.c')
     io.open(src, 'w', encoding='utf-8', newline='\n').write(REAL_SRC)
     base_exe = os.path.join(a.work, 'real.exe')
-    rc0 = run([cc, '-S', src, '-o', base_exe])
+    # C (6b0902bc7) 起 -S 默认走 DCE ⟹ 真实产物需全量 runtime 文本（元数据 G-DCE/LSP 才有可驱动面）：显式 QCC_NO_DCE=1
+    _env = dict(os.environ); _env['QCC_NO_DCE'] = '1'
+    rc0 = run([cc, '-S', src, '-o', base_exe], env=_env)
     real_asm = base_exe + '.asm'
     if rc0.returncode != 0 or not os.path.exists(real_asm):
         fails.append('真实产物: -S 失败')
@@ -309,7 +311,7 @@ def main():
             (re.sub(r'loops=\d+', 'loops=0', l) if l.startswith('; @QCCMETA 1 ')
              else re.sub(r' l=-?\d+', ' l=-1', l) if l.startswith('; @I ') else l)
             for l in txt_in.split('\n') if not l.startswith('; @L '))
-        mL = chain('real_noL', text=txt_noL, do_opt=True)
+        mL = chain('real_noL', text=txt_noL, do_opt=True, extra=['--no-lp'])  # Gate 6.5: 固定关窥环提，只量纯 LSP 净效应
         clsL = parse_classes(mL['out_opt'])
         dL = mL['tsize'] - m1['tsize']
         oth1 = {k: v for k, v in cls1.items() if k not in ('G-DCE', '循环槽提升') and v}

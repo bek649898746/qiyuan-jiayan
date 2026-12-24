@@ -9,6 +9,7 @@
 
 用法: python scripts/check_ir_ac3.py --cc qcc_zh_v1.exe
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse, hashlib, io, os, subprocess, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from qcc_tmp import tmp_dir  # noqa: E402
@@ -42,8 +43,8 @@ def main():
         sp = os.path.join(d, tag + ".c"); io.open(sp, "w", encoding="utf-8").write(src)
         op = os.path.join(d, tag + ".obj")
         bp = os.path.join(d, tag + "_b.obj")
-        env = dict(os.environ); env["QCC_CODEGEN"] = "ir"; env["QCC_IR_STATS"] = "1"; env["QCC_DBG_FMAP"] = "1"
-        envb = dict(os.environ); envb.pop("QCC_CODEGEN", None); envb.pop("QCC_IR_STATS", None)
+        env = dict(os.environ); env[_QCGEN] = "ir"; env["QCC_IR_STATS"] = "1"; env["QCC_DBG_FMAP"] = "1"
+        envb = dict(os.environ); envb.pop(_QCGEN, None); envb.pop("QCC_IR_STATS", None)
         p = subprocess.run([a.cc, sp, "-c", "-o", op], capture_output=True, env=env)
         pb = subprocess.run([a.cc, sp, "-c", "-o", bp], capture_output=True, env=envb)
         out = (p.stdout + p.stderr).decode("utf-8", "replace")

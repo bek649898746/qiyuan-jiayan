@@ -24,6 +24,7 @@
     - 覆盖它的**最内层节点**（以及 2 层外层，便于看父子）
     - 该节点的 `[CH]`/`[CH2]` 全字段（码/型/态/素宽/免解/首/行…）
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import os
 import re
@@ -41,9 +42,9 @@ OBJDUMP = r'C:\mingw-w64\bin\objdump.exe'
 def compile_one(cc, src, out, ir=True, extra=None):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     env['QCC_RT_PATH'] = os.path.join(REPO, 'srclib', 'qcc_rt.c')
     if extra:
         env.update(extra)
@@ -143,7 +144,7 @@ def main():
     allx_err = os.path.join(tmp, 'allx.err')
     compile_one(cc, src, os.path.join(tmp, 'x.o'), extra={'QCC_DBG_ALL': '1'})
     # 需要 stderr：重新跑一次并重定向
-    env = dict(os.environ, QCC_CODEGEN='ir', QCC_DBG_ALL='1',
+    env = dict(os.environ, **{_QCGEN: 'ir'}, QCC_DBG_ALL='1',
                QCC_RT_PATH=os.path.join(REPO, 'srclib', 'qcc_rt.c'))
     p = subprocess.run([cc, src, '-c', '-o', os.path.join(tmp, 'y.o')],
                        capture_output=True, env=env, cwd=REPO)

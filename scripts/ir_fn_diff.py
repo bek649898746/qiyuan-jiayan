@@ -3,6 +3,7 @@
 
 用法: python scripts/ir_fn_diff.py --cc build/x.exe llex.c [--max 4]
 """
+from qcc_codegen import ENV_VAR as _QCGEN
 import argparse
 import difflib
 import io
@@ -21,9 +22,9 @@ WORK = os.path.join(REPO, 'build', 'fndiff')
 def comp(cc, path, out, ir):
     env = dict(os.environ)
     if ir:
-        env['QCC_CODEGEN'] = 'ir'
+        env[_QCGEN] = 'ir'
     else:
-        env.pop('QCC_CODEGEN', None)
+        env.pop(_QCGEN, None)
     return subprocess.run([cc, path, '-c', '-o', out], capture_output=True, env=env,
                           cwd=REPO).returncode == 0
 
