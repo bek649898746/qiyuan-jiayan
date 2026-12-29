@@ -134,6 +134,7 @@
 | 指令 | 支持 |
 |:--|:--|
 | `#include "file"` | ✅ 相对当前源文件目录搜索，目录栈继承 |
+| `#include "中文文件名.h"` | ✅ **已验证**（2026-12-30 · `qcc_zh_seed.exe -O2` → rc=0 输出 `7`；头文件按 UTF-8 读）|
 | `#include <header>` | ✅ pp_read_file_inc（找不到则跳过/自包含）|
 | `#define` 对象宏/函数宏 | ✅ fn_macro 展开（嵌套深度保护）|
 | `#undef` | ✅ |
