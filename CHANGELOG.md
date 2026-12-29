@@ -8,7 +8,8 @@
 | 工具链对照 | rustc 1,292 MB | **gcc 773 MB · rustc 817 MB · go 232 MB**（整目录实测）|
 | 主源行数 | 54,545（EN）/ 39,374（开关手册） | **63,119** |
 | 特性锚 | 1,745 条目 / 1,495 文件 | **1,847 条目 / 1,593 文件** |
-| 自举链耗时 | ~830 s（EN） | **~75 s**（8 核 · 12-24 实测） |
+| 自举链耗时 | ~830 s（EN） | **127.7 s**（8 核 · 2 段收敛 · 12-30 实测；12-24 旧记 73.5 s） |
+| 中文特性锚全量 | PASS 1845 / FAIL 2（12-29） | **PASS 1847 / FAIL 0**（12-30 实测 · `ci_zh_feat.ps1` · 450 s） |
 ：`README.md` · `README.en.md` · `README_WHY.md` · `llms.txt` · `llms-full.txt` · `manual/语料验收.md` · `manual/工程优势清单.md` · `manual/甲言开关手册.md`（新增 2026-12-30 刷新段：15 个中端位开关 + `QCC_MID_OFF` / `--no-mid-all`；CLI 参数 50 · `QCC_*` 144）。
 ：`tools/err_anchors/` 219 个错误码锚 + `scripts/check_a1001_shared_symbols.py`。
 

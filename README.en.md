@@ -48,7 +48,7 @@ It checks: compiler selftest → compile & run the bundled example → Chinese k
 | Chinese keywords | **38** (15 statements + 23 type modifiers) | `manual/中文关键字表.md` |
 | Compiler test cases | **353** | `(git ls-files tests/qcc).Count` |
 
-**The bootstrap claim is real and cheap to verify**: run `scripts/build_zh.ps1 -NoSeed` and watch `v1 == v2`. Full chain takes ~75 s (8-core, 2026-12-24 measured) / 1,528 s (low-RAM); the 9-second script above is the quick path.
+**The bootstrap claim is real and cheap to verify**: run `scripts/build_zh.ps1 -NoSeed` and watch `v1 == v2`. Full chain takes ~128 s (8-core, 2026-12-30 measured) / 1,528 s (low-RAM); the 9-second script above is the quick path.
 
 ## What makes it unusual
 
@@ -69,7 +69,7 @@ These are stated plainly rather than hidden:
 
 1. **Single-file source.** 63,119 lines in one file (~2.4M–3.6M tokens — no LLM can read it whole). Deliberate: one file ⇒ one SHA256 ⇒ a verifiable fixpoint. Mitigation: `manual/源码导航.md` maps the pipeline, and shows 5 giant functions hold 46% of the code.
 2. **macOS has no backend.** Windows/PE and Linux/ELF both work and both bootstrap; macOS is not supported.
-3. **Slow full build.** ~75 s (8-core, 2026-12-24 measured) / 1,528 s (low-RAM, 2026-10-24 measured) for the complete bootstrap chain; ~3 s for a single small program.
+3. **Slow full build.** ~128 s (8-core, 2026-12-30 measured) / 1,528 s (low-RAM, 2026-10-24 measured) for the complete bootstrap chain; ~3 s for a single small program.
 4. **Two "mechanism count" conventions exist** (284 strict vs 269 inclusive). Both are published side by side; neither is hidden.
 5. **The "9 language lines" claim** (interpreters for JS/JVM/Java/Python/Go/Rust/TS/C++/C# written in Jiayan) — **source is now archived in `examples/multilang/` (85 files, 50,692 lines)**, and `scripts/verify_multilang.ps1` compiles and runs **one entry file per line**: **9/9 pass in 31.6 s** on Windows x64. A full sweep of all 85 files gives **72/85 independently compilable**; the other 13 are **4 deliberate negative cases** (keyword-protection / undeclared-identifier anchors, non-zero exit expected) and **9 historical buggy revisions kept for traceability** (each already fixed in a later file, e.g. `java2.c` uses `该跳` where `min*.c` still used the keyword `跳`). The older "329 cases / 326 pass" *count* remains an internal audit figure and is not re-asserted here.
 6. **The C version (`srclib/qcc_x86.c`) is no longer maintained in parallel.** It stopped at 22,600 lines (2026-09-06) while the Chinese source grew to 63,119. It is kept as an auditable historical trust root, **not** as a second implementation. A previously advertised "H1==H2 byte-identical across C and Chinese chains" property **no longer holds** and has been retired from the docs.

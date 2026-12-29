@@ -1,4 +1,4 @@
-﻿# 启元 · 甲言
+# 启元 · 甲言
 
 > **English?** → [`README.en.md`](README.en.md) — 99% English, written for non-Chinese readers and AI agents.
 
@@ -90,7 +90,7 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 
 | 项 | 优化前 | 优化后 | 复跑 |
 |:--|--:|--:|:--|
-| 自举链（三代收敛） | 84.6 s | **73.5 s** | `powershell -File scripts/build_zh.ps1 -NoSeed` |
+| 自举链（2 段收敛） | 84.6 s | **73.5 s**（12-24）⟶ **2026-12-30 复测 127.7 s**（v1 64.8 s / v2 62.9 s） | `powershell -File scripts/build_zh.ps1 -NoSeed` |
 | `hello.c` 单文件 `-c` | 238.5 ms | **105.1 ms** | `qcc_zh_seed.exe -c bench/hello.c -o h.o` |
 | 码生成阶段 | 40 ms | **3 ms** | `qcc_zh_seed.exe --profile -c bench/hello.c -o h.o` |
 
@@ -186,8 +186,8 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 
 > | # | 我想… | 命令 | 实测 |
 > |:--|:--|:--|:--|
-> | ① | **30 秒验真伪**（最推荐） | `powershell -File scripts/verify_90s.ps1` | **约 4 s**（2026-11-04 实测 3.7 s）· 8 项全绿 |
-> | ② | **验「九条语言线」**（甲言写别的语言） | `powershell -File scripts/verify_multilang.ps1` | **31.6 s** · 9/9 通过 |
+> | ① | **30 秒验真伪**（最推荐） | `powershell -File scripts/verify_90s.ps1` | **约 1.5 s**（2026-12-30 实测）· 8 项全绿 |
+> | ② | **验「九条语言线」**（甲言写别的语言） | `powershell -File scripts/verify_multilang.ps1` | **4.1 s**（2026-12-30 实测）· 9/9 通过 |
 > | ③ | **验自举收敛**（完整链） | `powershell -File scripts/build_zh.ps1 -NoSeed` | **≈88 s（8 核 · 2026-11-01 实测 87.5 s）** · `v1==v2==$expected` |
 > | ④ | **审计者：一键导事实基线** | `powershell -File scripts/audit_facts.ps1` | **1 秒** · 含 6 个常见误判提示 |
 
@@ -839,7 +839,7 @@ gcc -O2 -Wall -Werror srclib/jycc.c -o jycc.exe
 
 | 验证 | 结果 |
 |:--|:--|
-| **九条语言线（2026-10-20 实测）** | ✅ 源码在 `examples/multilang/`（**85 文件 / 50,692 行**，9 线各一目录）。逐线编译并运行：**9/9 通过 / 31.6 s**（JS/JVM/Java/C++/C#/Go/Python/Rust/TS 全部输出正确首行） | `powershell -File scripts/verify_multilang.ps1` |
+| **九条语言线（2026-10-20 实测）** | ✅ 源码在 `examples/multilang/`（**85 文件 / 50,692 行**，9 线各一目录）。逐线编译并运行：**9/9 通过 / 4.1 s**（2026-12-30 实测；旧记 31.6 s）（JS/JVM/Java/C++/C#/Go/Python/Rust/TS 全部输出正确首行） | `powershell -File scripts/verify_multilang.ps1` |
 | **可复现性实测（2026-10-19 本机）** | ✅ clone 后**零依赖**跑通：**当时自带的旧 seed**(`13ED24DF`) 编 `qcc_zh.jy`（当时规模） → **v1 = v2 = `39C6FC81`**（**一步收敛**，链耗时 **1,246.5 s ≈ 20.8 分钟**）· 产物 **15,245,824 字节** · 全程 exit 0 | `powershell -File scripts/build_zh.ps1 -NoSeed` |
 | 自举不动点 V1==V2==V5 逐字节一致（自举闭环） | **以 `scripts/build_zh.ps1` 的 `$expected` 实测为准**（v1.0 封存时 `650993A2`；主线已连续迭代数十代，每轮 `build_zh` 都会打印实值）。判据是**收敛深度**：末两代全等即收敛，`v1` 常因携带上一轮 codegen 而与 `v2` 不同（「两段收敛」，属已接受先例） |
 | 自举链全量编译 Git 并落地运行 | ✅ 原版 git-2.45.2 源码（.c 317,714 行 + .h 45,954 行 ≈ 36.4 万行）编译 → 数百个 .o 链接成可执行文件 → **落地运行**输出 `git version 2.45.2`（非仅"能汇编出"，是真实可用的 Git，适配见 GIT_RUN_ADAPTATIONS.md） |
