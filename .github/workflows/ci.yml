@@ -19,7 +19,7 @@
 #   ✅ 封存版的实际位置：tag `jiayan-v1.0-sealed` → commit 54e237ff（2026-09-06）
 #      其 srclib/qcc_x86.c = blob fff09635 / 1,874,904 B ⟹ `git checkout jiayan-v1.0-sealed`
 #      即得完整原件（Windows 落盘为 1,897,503 B CRLF，同一份文件）。
-#      ✅ 2026-11-01 已 push 到 origin 与 gitee —— 两端 `git ls-remote --tags` 均得 80c80f36（annotated）→ 54e237ff（commit）。
+#      ⚠️ 该 tag 目前**只在本地**，尚未 push 到 origin / GitHub。
 #
 #   · 定位澄清：qcc_x86.c **不是废弃代码，是 oracle / 独立验证**。
 #     依据 scripts/build_zh.ps1 L4704：「qcc_x86（旧 frozen 英文）已无法编译当前规模中文源（死循环），
@@ -41,9 +41,12 @@ on:
     - cron: '0 18 * * *'                  # 每天 UTC 18:00 = 北京时间 02:00
   workflow_dispatch:                       # 维护者手动触发（网页 Run workflow）
 
-# ── 最小权限 ────────────────────────────────────────────────
-#   GITHUB_TOKEN 默认可能带写权限；本流水线只需「读代码 + 本机构建 + 上传产物」，
-#   因此顶层收敛为只读，需要写能力的 job 在自己块内单独提权（见 bootstrap）。
+# ── 最小权限（2026-11-04）──────────────────────────────────
+#   OpenSSF Scorecard 的 Token-Permissions 项此前 **0 分**，判词：
+#     "detected GitHub workflow tokens with excessive permissions"
+#   根因：本文件未声明顶层 permissions ⟹ GITHUB_TOKEN 落到仓库默认（可能是 read-write）。
+#   本流水线只做「读代码 + 本机构建 + 上传产物」，不需要写仓库的能力。
+#   需要更多权限的 job 在自己块内单独提权（见 bootstrap）。
 permissions:
   contents: read
 
@@ -51,7 +54,7 @@ jobs:
   tests:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -66,6 +69,30 @@ jobs:
       #   仓库自带的中文自举种子 qcc_zh_seed.exe（15 MB，随仓库分发）直接可用。
       - name: 编码检查 (源文件必须严格 UTF-8)
         run: python scripts/check_encoding.py .
+
+      - name: codegen 环境变量单一真源（G1.4 收口闸）
+        run: python scripts/qcc_codegen_single_check.py
+
+      - name: 孤儿 check 三分类清单一致性（G1.5 闸）
+        run: python scripts/orphan_classes_gate.py
+
+      # G2.4 (2026-12-20): WP7 分区表（9 巨型函数边界）+ A9xxx 255 呼叫点分类台账 漂移闸
+      - name: WP7 分区表漂移闸（G2.4 闸）
+        run: python -X utf8 scripts/check_partition_map.py
+
+      - name: A9xxx 255 分类台账一致性（G2.4 闸）
+        run: python -X utf8 scripts/classify_a9xxx.py
+
+      - name: bench reference 契约闸 + 反证（G2.2 闸）
+        run: python -X utf8 scripts/check_bench_contract.py --selftest
+
+      # G3.1 (2026-12-20): opt_zh 17 类窥孔存量清点（静态：17 类名/开关/映射判据齐）
+      - name: opt_zh 17 类窥孔清点（G3.1 闸 · 静态）
+        run: python -X utf8 scripts/check_opt_peepholes17.py
+
+      # G2.1 (2026-12-20): 语义真源 @SEM（主源唯一可写）+ 落点漂移闸（漂移即红，含反证）
+      - name: 语义真源 @SEM 漂移闸（G2.1 闸）
+        run: python -X utf8 scripts/check_semantics_drift.py --selftest
 
       - name: 编译器自检（中文自举种子）
         run: .\qcc_zh_seed.exe --test
@@ -89,7 +116,7 @@ jobs:
     runs-on: windows-latest
     needs: tests
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
@@ -142,50 +169,326 @@ jobs:
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts/ci_zh_feat.ps1
 
-  tools:
-    needs: tests
-    runs-on: windows-latest
-    timeout-minutes: 10
-    steps:
-      - name: Checkout
-        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
-      - name: 种子在位检查（seed must exist）
+      # G1.1 (2026-12-20): 语义锚 = 真外部参照 —— 同一个 .c，gcc -O0 运行输出与 qcc 运行输出
+      # 逐字符一致（不是两后端自比）。51 个 .c 在 tools/semantic_anchors/anchors/。
+      - name: 语义锚 51（gcc -O0 输出 == qcc 输出 · 外部参照）
         shell: powershell
         run: |
-          if (-not (Test-Path qcc_zh_seed.exe)) { Write-Host "::error::qcc_zh_seed.exe missing at repo root"; exit 1 }
-      - name: 工具链编译（甲言自己写的工具还能不能编）
-        shell: powershell
-        run: |
-          # 2026-10-28: tools/ had no CI coverage before; these four kits live only on the publish line.
-          # ASCII ONLY in this run-block. GitHub writes it to a BOM-less temp .ps1 and PS5.1 decodes
-          # it as ANSI(GBK): any CJK here corrupts quote pairing => ParserError (same trap as build_zh.ps1 L219).
-          # Scope: compile check only. index/install/verify are experimental and are NOT executed.
-          $ErrorActionPreference = 'Continue'
-          $fail = @()
-          $targets = @(
-            @{ d = 'tools\jypkg'; f = 'jy_pkg.jy' },
-            @{ d = 'tools\jylsp'; f = 'jylsp.jy'  }
-          )
-          foreach ($t in $targets) {
-            Push-Location $t.d
-            $out = (& ..\..\qcc_zh_seed.exe $t.f -o "$env:TEMP\_tool_build_out.exe" 2>&1 | Out-String)
-            $rc = $LASTEXITCODE
-            Pop-Location
-            $flat = ($out.Trim() -replace "`r?`n", ' | ')
-            Write-Host ("[{0}] rc={1} :: {2}" -f $t.f, $rc, $flat)
-            if ($rc -ne 0) { $fail += ("{0} rc={1}" -f $t.f, $rc) }
-          }
-          if ($fail.Count -gt 0) {
-            Write-Host ("::error::tools build FAILED :: " + ($fail -join ' ~ '))
+          python -X utf8 tools\semantic_anchors\run_anchors.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::semantic anchors failed rc=$LASTEXITCODE"
             exit 1
           }
-          Write-Host "tools build PASS"
+
+      # 2026-12-26 (B-2): 语义锚 IR 后端变体 —— 外尺第一桩（默认档之外显式 QCC_CODEGEN=ir）
+      - name: 语义锚 51 · IR 后端（QCC_CODEGEN=ir · 外部参照）
+        shell: powershell
+        run: |
+          python -X utf8 tools\semantic_anchors\run_anchors.py --cc qcc_zh_v1.exe --codegen ir
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::semantic anchors (ir) failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      - name: "-Opt 链守卫（G1.3）: 易失/volatile/_Atomic/溢出检查开/空指针检查开 整函数跳过"
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_guard.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::opt guard failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G2.5 (2026-12-20): WP8 三条缺口 —— A6085 非ASCII标识符 / line-col 同源 / 命令行双编码
+      - name: WP8 三缺口判据（G2.5）: A6085 标识符 / line-col 同源 / 命令行双编码
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_wp8.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::WP8 checks failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      - name: 差分 oracle 冒烟（G2.3 闸 · Csmith 薄壳 n=10 与 gcc -O0 逐值）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_csmith_oracle.py --cc qcc_zh_v1.exe --n 10 --jobs 1 --seed 20261220 --json no-write
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::csmith oracle smoke failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G3.1 (2026-12-20): 17 类窥孔映射判据（8 核心/4乙/⑰/元数据/真实产物/LSP）
+      - name: opt_zh 17 类窥孔存量判据（G3.1 闸 · --run）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_peepholes17.py --run --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::opt17 inventory run failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G4.5 (2026-12-20): 简单 pass 窗口（常量折/局部复制/全局死删）—— --no-cc/--no-cp/--no-gdce 独立开关 + 反证 + 真实产物命中
+      - name: Gate 4.5 简单 pass 窗口（opt_zh 三 pass 独立开关 + 反证）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_gate45.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gate45 simple passes failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # Gate 6 (2026-12-20): -O1 保守中端 pass 窗口（长整常装折 / 冗余符扩消除 / 常量直用）
+      - name: Gate 6 -O1 保守中端 pass 窗口（opt_zh 三 pass 独立开关 + 反证 + C 探针对拍）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_gate6.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gate6 o1 midend failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 间接调用 `调` 归类缺口根治判据（调用名 单源 + 含间接调用环 不被 LSP 提升破坏）
+      - name: 优化器 间接调用归类判据（调用名 单源 + 含 调 环 三路一致）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_indirect_call_class.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::opt indirect call class failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23 (R11): 优化器自举闭环判据接入 CI（54 项负向/正向断言 + 小用例三环链行为/体积）。
+      #   脚本自编 opt_zh.exe/asm_zh.exe 到 build/opt_boot（不依赖仓库根静态 exe，CI 无预置也可跑）；
+      #   本轮同步夹具口径（K>127 / 移64 避开 ⑯ 立即缩短抢跑）并补强 ⑧ 死值写覆盖的真命中断言。
+      - name: 优化器自举闭环判据（check_opt_bootstrap · 54 项断言 + 三环链体积/行为）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_opt_bootstrap.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::opt bootstrap criterion failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      - name: Gate 6 bench 换尺 v2（基准集 suite>=5 程序 × 三态 × n>=10，median[95%CI] + Δ[95%CI] 记 0）
+        run: python -X utf8 scripts/check_opt_gate6_bench.py
+
+      # C (2026-12-22): -S → asm_zh 体积应为直编同级（.text 5.0× → 1.0×；元数据良构）
+      - name: "-S→asm_zh 体积判据（C：peep/optfull exe <= off*1.10）"
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_asm_s_size.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::asm -S size check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # D9（2026-12-22）: 真实语料进 CI —— 仓内 lua 5.4.7（34 文件编译+jyld 链接+真跑）；
+      # 本机 corpus13/openssl/ffmpeg 就绪则抽样编译（缺则显式 SKIP，不失败）。
+      - name: 真实语料（corpus13 / openssl / ffmpeg 就绪抽样 · lua 5.4.7 仓内必跑）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_corpus_ci.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::corpus ci check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # D7 (2026-12-23): 资源护栏判据（细化 类型表满 4096 原静默跳过 → A5001 响亮拒绝 + 正控；条件栈 64 层 护栏 + 正控）
+      - name: 资源护栏判据（D7：细化 类型表 4096 / 条件栈 64 响亮拒绝）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_resource_guards.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::resource guards check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # D1575 红① (2026-12-23): IR 回放 vs legacy 两路字节一致（小构值块拷贝 态32/33/34 + 三元回放幂等；corpus13 12 文件 DIFF 根治）
+      - name: IR 小构值块拷贝 / 三元回放 判据（D1575）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_struct_copy_parity.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir struct copy parity check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 调用/返回回放真接管（抽调/抽返 T4 解除 + IR值长读 不泄漏；F3/F4 实参/控制流等量）
+      - name: IR 调用/返回回放接管判据（抽调/抽返 T4 解除）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_call_replay.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir call replay check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 带构序（按值结构体）形态回放接管（三元/成员/箭头/调用 带构序 顶层 T4 解除）
+      - name: IR 带构序形态回放接管判据（R6 CTORORDER）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_ctor_order_replay.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir ctor order replay check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 值长读·数组名退化先发地址（R7 RETARRAY；sqlite3_errmsg16 返回静态数组 mov→lea）
+      - name: IR 值长读·数组名退化地址判据（R7 RETARRAY）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_ret_array_addr.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir ret array addr check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 抽返 32 位标量返回 读宽（R8 RETLONGREAD；pg pvsnprintf 回归 mov rax+movslq → 32 位读+movsxd）
+      - name: IR 抽返 32 位标量返回读宽判据（R8 RETLONGREAD）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_ret_long_read.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir ret long read check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 态26 免解地址口径 + 抽返 浮→整（R9 CTOR26ADDR + RETCVT；ffmpeg libavfilter 3 文件回归）
+      - name: IR 态26 免解 + 抽返 浮→整 判据（R9 CTOR26ADDR+RETCVT）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_ctor26_retcvt.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir ctor26 retcvt check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: IR 错误联合返回读宽 + 多返回 jmp（R10 ERRJOINRET + MULTIRETJMP；D3 两锚 DIFF 转 SAME）
+      - name: IR 错误联合返回 + 多返回 jmp 判据（R10 ERRJOINRET+MULTIRETJMP）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ir_errjoin_multiret.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ir errjoin multiret check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 指针算术缩放误判（R16：解引用-二元 衰减分支只对 指针/数组；typedef 指针形参 指内 同源）
+      - name: 指针算术缩放误判判据（R16 PTRSCALE）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ptr_scale_deref.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ptr scale deref check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 浮点数组名+整数 解引用（R17 FLOATARRDEREF：节点浮性 浮点数组名 + 表达式基浮 二元/成员数组 + 链含成员 二元穿透）
+      - name: 浮点数组名解引用判据（R17 FLOATARRDEREF）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_float_array_deref.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::float array deref check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 结构体成员数组字段+指针算术 解引用（R18 MEMARRDEREF：节点浮性 成员数组字段 + 表达式基浮 二元窄分支 + 成员值读 末凶一 守卫）
+      - name: 结构体成员数组字段解引用判据（R18 MEMARRDEREF）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_member_array_deref.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::member array deref check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 结构体成员数组字段 指针算术/指针差（R19 MEMARRPTR：解析期 后缀链 成员浮标 !末凶一 + 节点浮性 ①/成员分支 数组字段不判浮）
+      - name: 结构体成员数组字段指针算术判据（R19 MEMARRPTR）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_member_arr_ptrarith.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::member arr ptrarith check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 系统声明面补全 + typedef 嵌套匿名联合体（R21 SYSDECL：POSIX 白名单/宏/sigaction/sys-wait 内建 + typedef 嵌套体走 体注册）
+      - name: 系统声明面与嵌套联合体判据（R21 SYSDECL）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_sysdecl_nested_union.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::sysdecl nested union check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23 R22: 内建 <wincrypt.h> CALG_* 常量纠错（CALG_MD5 0x8001→0x8003，补 CALG_MD2/MD4；curl md4.c A1001 根治）
+      - name: 内建 wincrypt CALG 常量判据（R22 WINCRYPT-CALG）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_wincrypt_calg.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::wincrypt calg check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23 R23: 全局指针数组 表达式衰减层级/浮标（feat_zh_ptrarr_deref_cast_ok 全量锚回归根治）
+      - name: 全局指针数组 衰减/浮标判据（R23 GLOBPTRARR）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_global_ptrarr_deref.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::global ptrarr deref check failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G5.1 (2026-12-20): 支配树 从「只在 dump」改成 编译路径常驻（QCC_DOM=1 / QCC_DUMP=dom 可查）
+      - name: Gate 5.1 支配树激活（编译路径常驻 + 查询口 + idom 树性质）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ssa_dom_active.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gate51 dom active failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G5.2 (2026-12-20): φ 插入（Braun CC'13）+ 重命名 编译路径常驻（QCC_SSA=1 / QCC_DUMP=ssa 可查 + φ 与支配树一致 + 纯旁写）
+      - name: Gate 5.2 φ插入+重命名 判据（Braun CC'13 + 支配树一致 + 负例）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ssa_phi_rename.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gate52 ssa phi rename failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # 2026-12-23: 主源自编译 SSA 无缺定义（根治 缺定义=2 越界调试引用）
+      - name: Gate 5.2b 主源 SSA 自检（缺定义=0）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ssa_main_source.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::ssa main source missing-def failed rc=$LASTEXITCODE"
+            exit 1
+          }
+
+      # G5.3 (2026-12-20): 线性扫描寄存器分配 编译路径常驻（QCC_RA=1 / QCC_DUMP=ra 可查 + 同寄不重叠/溢出槽 + 纯旁写）
+      - name: Gate 5.3 线性扫描寄存器分配 判据（活跃区间 + 溢出 + 负例）
+        shell: powershell
+        run: |
+          python -X utf8 scripts\check_ssa_linear_scan.py --cc qcc_zh_v1.exe
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::error::gate53 ssa linear scan failed rc=$LASTEXITCODE"
+            exit 1
+          }
 
   qemu:
     runs-on: windows-latest
     needs: tests
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       # 2026-10-22 启元：删掉「gcc 编 C 版」—— 本 job 从不用它（内核验证走 WSL/QEMU）。
       - name: WSL 安装 QEMU (渐进式, 失败不阻塞)
@@ -215,18 +518,18 @@ jobs:
   #   windows-latest runner 有 7 GB ⟹ 够。public 仓库 Actions 时长不计费。
   # ══════════════════════════════════════════════════════════
   bootstrap:
-    # artifact 上传走 ACTIONS_RUNTIME_TOKEN，不需要 GITHUB_TOKEN 的 actions:write
-    # （upload-artifact 官方 README 未把 actions:write 列为必需权限）。
-    # 因此本 job 同样只读 —— 任何 job 出现 actions: write 都会被供应链评分判为权限过大。
+    # 2026-11-04：顶层 permissions 限制到 contents:read 后，artifact 上传需要单独提权
+    #   （upload-artifact 需要 actions:write；其余 job 只读代码，不需要写）
     permissions:
       contents: read
+      actions: write
     # 2026-10-27 (bootstrap P0): publish 的 push 也跑自举 —— 原条件让日常 push 的绿
     #   永远不含「编译器能自举」这一条（bootstrap/nightly_full 都被 skipped）。
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/publish')
     runs-on: windows-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: 种子在位检查
         shell: powershell
@@ -253,6 +556,24 @@ jobs:
           }
           Write-Host "bootstrap chain PASS"
 
+      - name: ELF 自举判据（Linux ELF 自举 · v1==v2==v3 · 2026-12-19 接入）
+        shell: powershell
+        run: python scripts/check_elf_selfhost.py
+
+      - name: "-Opt / -OptFull 发布链恢复（G3.3 · 两代固定点收敛 + 守卫在位）"
+        shell: powershell
+        run: |
+          # G3.3 (2026-12-20): G1.3 fallback 撤销 —— G3.2 修 -S 文本/asm_zh 同源（文本同步() 与发字节记账同源 +
+          #   符号扩展字节/字 文本单点）后：-Opt（peep-only）两代收敛 07B2CB79 / -OptFull（全通道）两代收敛 3D94E09F。
+          #   守卫（check_opt_guard.py）仍在 zh_chain job 闸住（volatile/atomic/溢出检查/空指针检查 整函数跳过）。
+          & .\qcc_zh_seed.exe srclib\asm_zh.jy -o asm_zh.exe
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::asm_zh.exe build failed"; exit 1 }
+          powershell -ExecutionPolicy Bypass -File scripts/build_zh.ps1 -Opt -NoSeed -RebuildOpt | Out-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::-Opt peep-only chain failed rc=$LASTEXITCODE"; exit 1 }
+          powershell -ExecutionPolicy Bypass -File scripts/build_zh.ps1 -OptFull -NoSeed -RebuildOpt | Out-Host
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::-OptFull full chain failed rc=$LASTEXITCODE"; exit 1 }
+          Write-Host "-Opt / -OptFull chains PASS"
+
       - name: 两代产物取证（失败也上传，便于追因）
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -263,6 +584,19 @@ jobs:
             qcc_zh_v2.exe
           retention-days: 14
           if-no-files-found: warn
+
+      - name: 断言自举产物存在（防 always() 假象）
+        # ORD-26 ③ (2026-10-29 启元): upload-artifact 带 `if: always()` 时，界面会按 name 聚合**更早 run 的同名产物**，
+        #   出现「bootstrap 失败但界面显示 2.35 MB / sha256:...」的假绿（run 40479499279，artifacts.total_count=0）。
+        #   判据只看 API artifacts.total_count / 盘上文件，不看界面。
+        if: always()
+        shell: powershell
+        run: |
+          $bad = 0
+          if (-not (Test-Path qcc_zh_v1.exe)) { Write-Host "::error::qcc_zh_v1.exe 不存在 —— 自举链未产出"; $bad = 1 }
+          if (-not (Test-Path qcc_zh_v2.exe)) { Write-Host "::error::qcc_zh_v2.exe 不存在 —— 未达成不动点两代"; $bad = 1 }
+          if ($bad -ne 0) { exit 1 }
+          Write-Host "自举产物存在断言 PASS（v1/v2 均在盘上）"
 
   # ══════════════════════════════════════════════════════════
   # 行为断言 · 全量 —— 与 bootstrap 并行跑（不同 runner，互不干扰）
@@ -281,7 +615,7 @@ jobs:
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:

@@ -71,7 +71,7 @@ def run_case(cc, tag, src, known_gap, work):
     ob = os.path.join(work, tag + ".base.obj")
     oi = os.path.join(work, tag + ".ir.obj")
     eb = dict(os.environ)
-    eb.pop(_QCGEN, None)
+    eb[_QCGEN] = 'legacy'
     eb.pop("QCC_IR_STATS", None)
     ei = dict(os.environ)
     ei[_QCGEN] = "ir"

@@ -43,7 +43,7 @@ def main():
         print('[环境] 找不到编译器: %s' % cc)
         return 2
     base = dict(os.environ)
-    base.pop(_QCGEN, None)
+    base[_QCGEN] = 'legacy'
     base['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     for k in [k for k in base if k.startswith('QCC_DBG') or k == 'QCC_DUMP']:
         base.pop(k, None)

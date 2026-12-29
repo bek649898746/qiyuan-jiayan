@@ -35,7 +35,7 @@ def main():
     out = os.path.join(ROOT, '_t', '_crit_arg_sub')
     os.makedirs(out, exist_ok=True)
     base = dict(os.environ)
-    base.pop(_QCGEN, None)
+    base[_QCGEN] = 'legacy'
     base['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     for k in [k for k in base if k.startswith('QCC_DBG') or k == 'QCC_DUMP']:
         base.pop(k, None)

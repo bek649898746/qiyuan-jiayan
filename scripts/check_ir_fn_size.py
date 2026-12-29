@@ -94,7 +94,7 @@ def build(cc, src, out, ir):
     if ir:
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     r = subprocess.run([cc, src, '-c', '-o', out], env=env, capture_output=True)
     if r.returncode != 0:
         sys.stderr.write(r.stderr.decode('utf-8', 'replace'))

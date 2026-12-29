@@ -358,7 +358,7 @@ def build(cc, src, out, ir, work):
     p = os.path.join(work, src if src.endswith('.c') else src)
     env = dict(os.environ)
     env['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     env.pop('QCC_IR_STATS', None)
     if ir:
         env[_QCGEN] = 'ir'

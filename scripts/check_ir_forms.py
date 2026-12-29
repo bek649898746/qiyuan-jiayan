@@ -71,7 +71,7 @@ def sha(p):
 def build(cc, src, out, ir, work):
     env = dict(os.environ)
     env['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     if ir:
         env[_QCGEN] = 'ir'
     r = subprocess.run([cc, src, '-c', '-o', out], cwd=work, capture_output=True, env=env)

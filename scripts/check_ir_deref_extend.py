@@ -46,7 +46,7 @@ def text_of(p):
 def two_way(cc, src, flags, td, tag):
     lo, io_ = os.path.join(td, tag + '_l.o'), os.path.join(td, tag + '_i.o')
     env = dict(os.environ)
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     r1 = subprocess.run([cc, src, '-c', '-o', lo] + flags, capture_output=True, env=env)
     env[_QCGEN] = 'ir'
     r2 = subprocess.run([cc, src, '-c', '-o', io_] + flags, capture_output=True, env=env)

@@ -87,7 +87,7 @@ def run_one(cc, src, out, mode, cwd, env):
     if mode == 'ir':
         e[_QCGEN] = 'ir'
     else:
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
     r = subprocess.run([cc, src, '-c', '-o', out], env=e, cwd=cwd, capture_output=True, timeout=180)
     return r.returncode, ((r.stdout or b'') + (r.stderr or b'')).decode('utf-8', 'replace')
 

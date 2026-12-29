@@ -485,7 +485,8 @@ function 编一代([string]$prev, [string]$out) {
 # [自举历史] $expected_g45 = 'DA2969CD'  # 2026-12-20 Gate 4.5 修复前固定点
 # [自举历史] $expected_g52 = '3CAA2128'  # 2026-12-20 Gate 5.2 修复前固定点
 # [自举历史] $expected_g52 = 'DD74AC3B'  # 2026-12-20 Gate 5.2 修复前固定点
-$expected = '8F0CC7CA'  # P1 D1577: 表达式链 码生成缓存线性化 + 表达式嵌套深度 16384 A5001 护栏
+# [自举历史] $expected_前 = '8F0CC7CA'  # P1 D1577: 表达式链 码生成缓存线性化 + 表达式嵌套深度 16384 A5001 护栏
+$expected = '7DFBB886'
 # [对旧历史] $expected_前 = '65A47091'  # P0 批 D1576+D1559: 锁住 双解锁根治 + ~ 无符号性递归继承
 # [对旧历史] $expected_前 = '9455995B'  # D1576: 锁住 双解锁根治（末伴槽解析后清空）
 # [对旧历史] $expected_前 = 'AB06C4AE'  # R23t (2026-12-24): 2D+ 数组外层衰减 *(数组+0)/(数组+0)[0] 行指针 共享路径（verifier 3 gap: d2/ia 外层 + state_map）
@@ -615,7 +616,7 @@ $expected = '8F0CC7CA'  # P1 D1577: 表达式链 码生成缓存线性化 + 表�
 # [自举历史] $optExpected_g660 = 'F78BD4D7'  # 2026-12-22 Gate 6.60 修改前固定点（6.59 值）
 # [自举历史] $optExpected_g661 = '94994121'  # 2026-12-22 Gate 6.61 修改前固定点（6.60 值）
 # [自举历史] $optExpected_g662 = 'B71104FF'  # 2026-12-22 Gate 6.62 修改前固定点（6.61 值）
-$optExpected = '9BC87D4F'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针 共享路径
+$optExpected = '7798E44E'
 # [自举历史] $optExpected_前 = 'BE32D380'  # R23s: -Opt 链固定点 (v1==v2=BE32D380)
 # [自举历史] $optExpected_前 = 'D4543C0B'  # R23r: -Opt 链固定点 (v1==v2=D4543C0B)
 # [自举历史] $optExpected_前 = 'F702A7AC'  # R23i: -Opt 链 固定点 (v1==v2=F702A7AC)
@@ -716,7 +717,7 @@ $optExpected = '9BC87D4F'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针
 # [自举历史] $optFullExpected_g660 = '0655274A'  # 2026-12-22 Gate 6.60 修改前固定点（6.59 值）
 # [自举历史] $optFullExpected_g661 = '03C78894'  # 2026-12-22 Gate 6.61 修改前固定点（6.60 值）
 # [自举历史] $optFullExpected_g662 = '48CF8CFA'  # 2026-12-22 Gate 6.62 修改前固定点（6.61 值）
-$optFullExpected = '0AF4CF3B'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针 共享路径
+$optFullExpected = 'F7AAA693'  # R23t (2026-12-24): 2D+ 数组外层衰减 行指针 共享路径
 # [自举历史] $optFullExpected_前 = '603C610C'  # R23s: -OptFull 链固定点 (v1==v2=603C610C)
 # [自举历史] $optFullExpected_前 = '0FFB6C0D'  # R23r: -OptFull 链固定点 (v1==v2=0FFB6C0D)
 # [自举历史] $optFullExpected_前 = '2D043BF3'  # R23i: -OptFull 链 固定点 (v1==v2=2D043BF3)

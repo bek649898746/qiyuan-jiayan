@@ -25,7 +25,7 @@ def main():
     out = os.path.join(ROOT, '_t', '_crit_multi_decl')
     os.makedirs(out, exist_ok=True)
     base = dict(os.environ)
-    base.pop(_QCGEN, None)
+    base[_QCGEN] = 'legacy'
     base['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     ir = dict(base)
     ir[_QCGEN] = 'ir'

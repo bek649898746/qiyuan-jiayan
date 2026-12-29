@@ -47,7 +47,7 @@ RE_ABBR = re.compile(r'抽\[(\d+)\]\s+算子=(\d+)\s+现高=(-?\d+)\s+元=(-?\d+
 def run_ir(cc, src_path, work):
     env = dict(os.environ)
     env['QCC_DUMP'] = 'ir'
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     r = subprocess.run([cc, src_path, '-c', '-o', os.path.join(work, 'gap.obj')],
                        capture_output=True, env=env, timeout=600)
     return r, (r.stdout + r.stderr).decode('utf-8', 'replace')

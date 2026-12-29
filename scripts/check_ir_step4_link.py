@@ -38,13 +38,20 @@ def main():
     a = ap.parse_args()
     if not os.path.exists(a.cc):
         print("[ERR] 缺件: %s" % a.cc); return 2
+    # R3: jyld.exe / lib/qcc_rt.obj 是构建产物（.gitignore），clean 检出缺件时按需从 tracked 源构建
+    try:
+        from ir_tool_build import ensure_jyld, ensure_rt_obj
+        a.jyld = ensure_jyld(ROOT)
+        a.rt = ensure_rt_obj(ROOT, a.cc)
+    except Exception as e:
+        print("[ERR] R3 按需构建失败: %s" % e); return 2
     d = tmp_dir("ir_step4")
     bad = []
     for tag, src, expect in CASES:
         c = os.path.join(d, tag + ".c"); io.open(c, "w", encoding="utf-8").write(src)
         bo = os.path.join(d, tag + "_b.obj"); io_ = os.path.join(d, tag + "_i.obj")
         be = os.path.join(d, tag + "_b.exe"); ie = os.path.join(d, tag + "_i.exe")
-        eb = dict(os.environ); eb.pop(_QCGEN, None); eb.pop("QCC_IR_STATS", None)
+        eb = dict(os.environ); eb[_QCGEN] = 'legacy'; eb.pop("QCC_IR_STATS", None)
         ei = dict(os.environ); ei[_QCGEN] = "ir"; ei["QCC_IR_STATS"] = "1"
         rb = subprocess.run([a.cc, c, "-c", "-o", bo], capture_output=True, env=eb)
         ri = subprocess.run([a.cc, c, "-c", "-o", io_], capture_output=True, env=ei)

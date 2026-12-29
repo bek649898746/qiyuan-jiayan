@@ -9,6 +9,7 @@
   python tools\\semantic_anchors\\run_anchors.py --list          只列锚
   python tools\\semantic_anchors\\run_anchors.py 01_xxx          只跑一个（前缀匹配）
   python tools\\semantic_anchors\\run_anchors.py --cc qcc_zh_seed.exe
+  python tools\\semantic_anchors\\run_anchors.py --cc qcc_zh_seed.exe --codegen ir   显式 IR 后端（只作用于 qcc 子进程）
   python tools\\semantic_anchors\\run_anchors.py --keep          保留产物
 
 退出码: 0=全 PASS / 1=有 FAIL 或 COMPILE-FAIL / 2=锚自身有问题(ANCHOR-BAD)
@@ -28,12 +29,21 @@ DEFAULT_CC = 'qcc_zh_v2.exe'
 OUT_ROOT = os.environ.get('SEMANTIC_ANCHORS_OUT') or os.path.join(tempfile.gettempdir(), 'qiyuan_semantic_anchors')
 
 
-def run(cmd, cwd=None, timeout=180):
+def run(cmd, cwd=None, timeout=180, env=None):
     try:
-        r = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout)
+        r = subprocess.run(cmd, cwd=cwd, capture_output=True, timeout=timeout, env=env)
         return r.returncode, r.stdout or b'', r.stderr or b''
     except subprocess.TimeoutExpired:
         return -9, b'', b'TIMEOUT'
+
+
+def _qcc_env(codegen):
+    """--codegen 显式指定 qcc 子进程后端（default=不覆写继承环境；legacy/ir=设 QCC_CODEGEN）。"""
+    if not codegen or codegen == 'default':
+        return None
+    e = dict(os.environ)
+    e['QCC_CODEGEN'] = codegen
+    return e
 
 
 def list_anchors():
@@ -59,7 +69,7 @@ def _norm(b):
     return s.replace('\r\n', '\n').replace('\r', '\n')
 
 
-def one(name, cc_path, outdir):
+def one(name, cc_path, outdir, codegen=None, flags=None):
     """返回 (状态, 锚名, 说明)"""
     src = os.path.join(ANCHOR_DIR, name + '.c')
     if not os.path.exists(src):
@@ -79,7 +89,7 @@ def one(name, cc_path, outdir):
     qe = stem + '.qcc.exe'
     if os.path.exists(qe):
         os.remove(qe)
-    rc2, so2, se2 = run([cc_path, src, '-o', qe], cwd=ROOT)
+    rc2, so2, se2 = run([cc_path, src, '-o', qe] + list(flags or []), cwd=ROOT, env=_qcc_env(codegen))
     if rc2 != 0:
         return 'COMPILE-FAIL', name, 'qcc rc=%d %s' % (rc2, _brief(se2))
     if not os.path.exists(qe):
@@ -118,6 +128,8 @@ def main():
     keep = False
     only = []
     do_list = False
+    codegen = None
+    flags = []
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -125,6 +137,15 @@ def main():
             do_list = True
         elif a == '--keep':
             keep = True
+        elif a == '--flags' and i + 1 < len(argv):
+            # 追加传给 qcc 的额外参数（可重复，如 --flags -O2 --flags --no-mid-all）
+            flags.append(argv[i + 1]); i += 1
+        elif a == '--codegen' and i + 1 < len(argv):
+            codegen = argv[i + 1]
+            if codegen not in ('default', 'legacy', 'ir'):
+                print('未知 --codegen 模式: ' + codegen + '（允许 default/legacy/ir）')
+                return 2
+            i += 1
         elif a == '--cc' and i + 1 < len(argv):
             cc = argv[i + 1]
             i += 1
@@ -162,16 +183,19 @@ def main():
     print('语义锚 · gcc 输出 == qcc 输出')
     print('  时间   : %s' % time.strftime('%Y-%m-%d %H:%M:%S'))
     print('  编译器 : %s  (sha8=%s)' % (os.path.basename(cc_path), cc_sha))
+    print('  后端   : %s' % (codegen or 'default(继承环境)'))
+    if flags:
+        print('  额外参数: %s' % ' '.join(flags))
     print('  锚目录 : %s' % ANCHOR_DIR)
     print('  产物   : %s%s' % (outdir, '' if keep else '  (跑完删除，--keep 保留)'))
-    if os.environ.get('QCC_CODEGEN'):
+    if codegen is None and os.environ.get('QCC_CODEGEN'):
         print('  ⚠ QCC_CODEGEN=%s 环境变量存在，会改变 qcc 后端！' % os.environ['QCC_CODEGEN'])
     print('=' * 74)
 
     t0 = time.time()
     rows = []
     for n in names:
-        st, nm, info = one(n, cc_path, outdir)
+        st, nm, info = one(n, cc_path, outdir, codegen=codegen, flags=flags)
         rows.append((st, nm, info))
         mark = {'PASS': 'PASS', 'FAIL': '**FAIL**', 'COMPILE-FAIL': 'NO-COMPILE',
                 'RUN-CRASH': 'CRASH', 'ANCHOR-BAD': 'ANCHOR-BAD', 'SKIP': 'SKIP'}[st]
@@ -196,6 +220,7 @@ def main():
     with open(rep, 'w', encoding='utf-8', newline='\n') as f:
         f.write('# 语义锚报告  %s\n' % time.strftime('%Y-%m-%d %H:%M:%S'))
         f.write('# 编译器 %s sha8=%s\n' % (os.path.basename(cc_path), cc_sha))
+        f.write('# 后端   %s\n' % (codegen or 'default'))
         f.write('# 判据   gcc -O0 运行输出 == qcc 运行输出\n\n')
         for st, nm, info in rows:
             f.write('%-14s %s\n' % (st, nm))

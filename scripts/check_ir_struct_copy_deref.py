@@ -42,7 +42,7 @@ def run(cc, args, ir):
     if ir:
         e[_QCGEN] = 'ir'
     else:
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
     return subprocess.run([cc] + args, capture_output=True, env=e)
 
 

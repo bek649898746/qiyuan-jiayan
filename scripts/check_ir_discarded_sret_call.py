@@ -63,7 +63,7 @@ def build(cc, src, out, ir):
     if ir:
         e[_QCGEN] = 'ir'
     else:
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
     return subprocess.run([cc, src, '-c', '-o', out] + FLAGS_GIT, capture_output=True, env=e).returncode
 
 

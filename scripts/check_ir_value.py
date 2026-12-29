@@ -64,8 +64,9 @@ def analyze(dumps, label):
     else:
         base = int(m.group(1))
         print('  值表: 值基=%s 值容=%s 值函基=%s 已绑变量=%s 已绑函数=%s' % m.groups())
-        if base <= 1048576:
-            fails.append('① 值基(%d) 必须 > 缓集(1048576)' % base)
+        rong = int(m.group(2))
+        if base <= rong:
+            fails.append('① 值基(%d) 必须 > 缓集(=%d 值容)' % (base, rong))
     vals = {}
     for mm in RE_VAL.finditer(txt):
         vals[base + int(mm.group(1))] = dict(实体='变量', 名=mm.group(2), 序=int(mm.group(3)),
@@ -162,7 +163,7 @@ def analyze(dumps, label):
 
 def main():
     args = sys.argv[1:]
-    cc0 = next((a for a in args if not a.startswith('--')), CC)
+    cc0 = args[args.index('--cc') + 1] if '--cc' in args else next((a for a in args if not a.startswith('--')), CC)
     if '--selftest' in args:
         raw = dump_of(cc0)[0]
         print('== 自测：3 组 破坏 ⟹ 期望 FAIL ==')

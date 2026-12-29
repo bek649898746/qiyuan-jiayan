@@ -1,6 +1,6 @@
 {
- "fixed": "8F0CC7CA",
- "time": "2026-12-24 06:50:58",
+ "fixed": "7DFBB886",
+ "time": "2026-12-30 04:32:55",
  "gates": {
   "zh_feat": {
    "anchor_count": 1847,
@@ -32,9 +32,9 @@
   },
   "opt_chain": {
    "status": "enabled",
-   "opt_expected": "9BC87D4F",
-   "opt_full_expected": "0AF4CF3B",
-   "source": "scripts/build_zh.ps1（-Opt peep-only 两代收敛 9BC87D4F / -OptFull 全通道两代收敛 0AF4CF3B；G3.3 2026-12-20 恢复，G1.3 fallback 撤销）",
+   "opt_expected": "7798E44E",
+   "opt_full_expected": "F7AAA693",
+   "source": "scripts/build_zh.ps1（-Opt peep-only 两代收敛 7798E44E / -OptFull 全通道两代收敛 F7AAA693；G3.3 2026-12-20 恢复，G1.3 fallback 撤销）",
    "guard_criterion": "python scripts/check_opt_guard.py --cc qcc_zh_v1.exe",
    "note": "G3.2 (2026-12-20) 根治 -S 文本/asm_zh 不同源：文本同步() 与 发字节 记账同源 + 符号扩展字节/字 文本单点 ⟹ 三条链（默认/peep-only/-OptFull）产物 --test rc=0 且 51 语义锚全 PASS；CI bootstrap 运行 -Opt 与 -OptFull 两代固定点；守卫（qcc 发 `; @QCCSKIP guard` + opt_zh 整函数跳过）仍由 guard_criterion/CI zh_chain 闸住；证据 _evidence/20261220_g32_asmzh_parity/ 与 _evidence/20261220_g33_opt_chain/"
   }

@@ -1,0 +1,16 @@
+# ir_snapshot_tables.tsv — 红线 5 · IR/Mid 一致性快照表清单（批次 2 · IR-1 · 重建版 v1 · 2026-12-30 虾米）
+# 历史注：蓝图红线 5 写「11 张快照表一致性」，但 2026-12-29 三处搜 0 命中（蓝图只 1 个数 / 主源无名单 / check_mid_* grep 快照 = 0）
+#        ⟹ 旧名单不可考。本清单 = 按 终子() 复位群（蓝图 §1c 255 行指路：复位群 + 变换后() + 一致性 check 白名单）现场重建。
+# 机检：scripts/check_ir_snapshot_registry.py（断言 本表 == 终子() 复位群反向扫描集合，无漏无多）
+# 列（TAB 分隔）：id	name	symbols(逗号分隔)	class	reset	note
+1	中端覆	中端覆	mid-node	memset	K3 重放覆写表（bit1=DCE 覆写 / bit2=块语句；N7 并入 中端块句）
+2	中端提弃	中端提弃	mid-node	memset	K4v 赋值值丢弃标（抽存 节点）
+3	中端提不	中端提不	mid-node	memset	K6 LICM hoist 节点表
+4	中端提同	中端提同	mid-node	memset	K5 GVN 标记（存首/取）
+5	中端提预	中端提预	mid-node	memset	K5d if-PRE 预计算表（节点号+1）
+6	中端旋名	中端旋名	mid-state	zero	K4a 旋转识别缓存键（函数名）
+7	中端G	中端G头,中端G尾	mid-range	count	1d-1c goto 循环登记（头/尾 区间）
+8	环侧	环侧头,环侧锁,环侧深,环侧出数,环侧出池,环侧工,环侧列,环侧访,环侧头访	mid-loop	count	1d-1a 环侧表（per-loop 只读旁写）
+9	SSAB坏标	SSAB坏标	mid-flag	memset	N7 per-函数 SSAB 坏标（64KB 静态 BSS）
+10	逃A标	逃A标	mid-flag	memset	M7 取址逃逸 bitmap（64KB 静态 BSS；仅 -O2 清）
+11	中端载同	中端载同	mid-node	memset	M4d 块内冗余成员 load CSE 预扫标记表

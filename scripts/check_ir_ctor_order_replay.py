@@ -75,7 +75,7 @@ def compile_one(exe, src, out, ir):
     if ir:
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     if os.path.exists(rt):
         env['QCC_RT_PATH'] = rt

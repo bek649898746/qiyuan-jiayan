@@ -1,0 +1,34 @@
+{
+ "updated": "2026-12-29",
+ "source": "蓝图 2026-12-29 G0-2/G0-4 + 虾米施工表 0-C",
+ "hard_gates": {
+  "peak_hello_mb_max": 64,
+  "peak_self_mb_max": 512,
+  "o1_byte_parity": true,
+  "o2_no_mid_all_eq_o1": true,
+  "bootstrap_converged": true,
+  "entry_zh_feat_fail_zero": true
+ },
+ "entry_gate": {
+  "criterion": "--zh-feat FAIL=0（唯一准绳，不写死数字）",
+  "note": "二级挂账 (R6/R7) 须 owner+期限；到期自动升级"
+ },
+ "backlog": [
+  {
+   "id": "R6",
+   "class": "level2",
+   "owner": "虾米",
+   "deadline": "2026-12-31",
+   "status": "open",
+   "what": "feat_range3.c 增减捕获 静态 disp 无键重算（pre-existing；修法须过 peak 512）"
+  },
+  {
+   "id": "R7",
+   "class": "level2",
+   "owner": "虾米",
+   "deadline": "2026-12-31",
+   "status": "open",
+   "what": "feat_zh_file_scope_typedef_float_ok.c 阈值型 IR 浮点误判（pre-existing D-latent）"
+  }
+ ]
+}

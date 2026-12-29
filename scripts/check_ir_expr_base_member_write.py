@@ -75,7 +75,7 @@ def main():
         for tag, codegen in (('lg', None), ('ir', 'ir')):
             exe = os.path.join(td, 'run_' + tag + '.exe')
             e = dict(os.environ)
-            e.pop(_QCGEN, None)
+            e[_QCGEN] = 'legacy'
             if codegen:
                 e[_QCGEN] = codegen
             r = subprocess.run([cc, RUN_CASE, '-o', exe], capture_output=True, env=e)
@@ -97,7 +97,7 @@ def main():
             continue
         lo, iob = os.path.join(td, 'l.o'), os.path.join(td, 'i.o')
         e = dict(os.environ)
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
         r1 = subprocess.run([cc, src, '-c', '-o', lo] + flags, capture_output=True, env=e)
         e[_QCGEN] = 'ir'
         r2 = subprocess.run([cc, src, '-c', '-o', iob] + flags, capture_output=True, env=e)

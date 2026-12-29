@@ -1,0 +1,65 @@
+{
+ "cc": "qcc_zh_seed.exe",
+ "cc_sha8": "46D99FB9",
+ "n": 10,
+ "warmup": 2,
+ "time": "2026-12-24 14:44:00",
+ "benches": {
+  "loopsum": {
+   "ratio": 3.276,
+   "qcc_min_ms": 396.6,
+   "gcc_min_ms": 121.1,
+   "eq": true,
+   "qcc_rc": 0
+  },
+  "bitops": {
+   "ratio": 2.371,
+   "qcc_min_ms": 77.4,
+   "gcc_min_ms": 32.7,
+   "eq": true,
+   "qcc_rc": 0
+  },
+  "frames": {
+   "ratio": 1.978,
+   "qcc_min_ms": 73.3,
+   "gcc_min_ms": 37.0,
+   "eq": true,
+   "qcc_rc": 0
+  },
+  "ptrchain": {
+   "ratio": 1.822,
+   "qcc_min_ms": 130.8,
+   "gcc_min_ms": 71.8,
+   "eq": true,
+   "qcc_rc": 0
+  },
+  "bigbench": {
+   "ratio": 1.151,
+   "qcc_min_ms": 88.9,
+   "gcc_min_ms": 77.3,
+   "eq": true,
+   "qcc_rc": 0
+  },
+  "calls": {
+   "ratio": 0.916,
+   "qcc_min_ms": 126.2,
+   "gcc_min_ms": 137.7,
+   "eq": true,
+   "qcc_rc": 0
+  }
+ },
+ "eq_all": true,
+ "anchors": {
+  "pass": 51,
+  "total": 51,
+  "rc": 0,
+  "tail": "结果: PASS=51\n用时 29.2s\n语义锚: 51/51 PASS\n报告: C:\\Users\\ADMINI~1\\AppData\\Local\\Temp\\qiyuan_semantic_anchors\\anchors_20261224_144423\\ANCHORS_REPORT.txt"
+ },
+ "degraded": [],
+ "verdict": "PASS",
+ "state_map_src_sha8": "22500DD9",
+ "state_map_sha_match": false,
+ "geo_mean": 1.758,
+ "max_ratio": 3.276,
+ "matched_o0": false
+}

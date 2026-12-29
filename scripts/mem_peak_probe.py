@@ -119,7 +119,7 @@ def run_one(cc, src, out, inc, mode, timeout=1800):
     if mode == 'ir':
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     args = [cc, src, '-c', '-o', out]
     if inc:
         args += ['-I', inc]

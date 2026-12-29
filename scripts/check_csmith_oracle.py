@@ -3,6 +3,10 @@
 
 判据：N 个随机 C 程序，gcc -O0 与 qcc 的运行输出（stdout）+ rc 逐字节相同；差异 0 → exit 0。
 生成器：内置确定性 Csmith 风格薄壳（csmith 可执行不在 PATH 时用；遵守 manual/UB豁免清单.md 无 UB 规则）。
+N6 (2026-12-28) 生成器 v2（`--gen v2`，默认）：增 pointer/alias write（p/q 同数组重叠指针）、
+  struct 成员/嵌套 struct/结构复制、switch、recursion（有界）、mixed width（char/short/int/long long/unsigned）、
+  溢出边界（unsigned 回绕 + 0x7fffffff/0x80000000u 无 UB 边界）、double（有限、0.5 倍数无舍入歧义）。
+  `--gen v1` 保留旧形态（可复现 20261220 基线）。
 输出：--json 写 checksum 表（默认 _evidence/20261220_g23_oracle/csmith_shell_checksums.json）。
 R4（2026-12-22）：默认基线已存在时**拒绝覆盖**（防 `--n 8/50` 冒烟把 n=500 基线删成小样本）；
 冒烟请带 `--json no-write`（CI 同口径）或 `--json <其它路径>` 另存；确需刷新正式基线加 `--overwrite-baseline`。
@@ -31,8 +35,8 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from qcc_codegen import ENV_VAR as _QCGEN  # noqa: E402
 
 
-def gen_program(i, seed):
-    """确定性生成一个无 UB 的 C 程序（Csmith 风格薄壳）。返回 (src_text, meta)。"""
+def gen_program_v1(i, seed):
+    """确定性生成一个无 UB 的 C 程序（Csmith 风格薄壳 v1）。返回 (src_text, meta)。"""
     r = random.Random((seed * 1000003) ^ (i * 7919 + 17))
     c0 = r.randint(1, 99)
     c1 = r.randint(1, 99)
@@ -85,9 +89,138 @@ int main(void) {{
     return src, meta
 
 
+def gen_program_v2(i, seed):
+    """N6 (2026-12-28): v2 生成器 —— pointer/alias write、struct 成员/嵌套/复制、switch、recursion、
+    mixed width（char/short/int/long long/unsigned）、溢出边界（unsigned 回绕 + 0x7fffffff/0x80000000u）、
+    double（0.5 倍数，有限无 NaN，整数化 checksum）。无 UB（signed 运算全程在非负/掩码内；unsigned 回绕合法）。"""
+    r = random.Random((seed * 1000003) ^ (i * 7919 + 17))
+    c0 = r.randint(1, 99)
+    c1 = r.randint(1, 99)
+    m1 = r.choice([1, 2, 3, 5, 7, 11])
+    m2 = r.randint(1, 15)
+    csh = r.randint(0, 255)
+    bigc = r.choice([0x7FFFFFFF, 0x80000000, 0xFFFFFFF0, 4294967295])
+    loff = r.choice([1, 2, 3])
+    loops = r.randint(8, 14)
+    op = r.choice(['+', '^', '|'])
+    lop = r.choice(['+', '^'])
+    cond = r.choice(['(x & 1) == 0', '(x % 3) == 0', '(y & 2) != 0', 'x > y', '(k & 1) == 1', '(ux & 3u) >= 2u'])
+    sw0 = r.choice(['0ULL', '7ULL', '13ULL', '(unsigned long long)(x & 7)'])
+    ba = r.choice(['a[j] + st.a', 'u[j] & 255u', '(x * %d) & 1023' % m1, '(long long)sh[j] + uc[j]'])
+    bb = r.choice(['st.b + st.c', 'a[j] ^ y', '(y + k) & 1023', '(long long)(la[j] & 255)'])
+    src = '''#include <stdio.h>
+
+struct P { int x; int y; };
+struct S { int a; unsigned int b; short c; long long d; struct P p; };
+
+static long long rec_sum(int n) {
+    if (n <= 0) return 0;
+    return (long long)(n & 7) + rec_sum(n - 1);
+}
+
+int main(void) {
+    int a[16];
+    unsigned int u[16];
+    long long la[16];
+    unsigned char uc[16];
+    short sh[16];
+    struct S st;
+    struct S st2;
+    int x = %(c0)d;
+    int y = %(c1)d;
+    unsigned int ux = 2166136261u;
+    long long lx = %(m2)d;
+    unsigned long long h = 1469598103934665603ULL;
+    int *p = a;
+    int *q = a + %(loff)d;
+    int i, k;
+
+    for (i = 0; i < 16; i++) {
+        a[i] = (i * %(m1)d + x) & 1023;
+        u[i] = (unsigned int)(i * 13 + y + 1);
+        la[i] = (long long)(i * %(m2)d + x) - 17;
+        uc[i] = (unsigned char)((i * 7 + x) & 127);
+        sh[i] = (short)((i * 5 + y) & 1023);
+    }
+    st.a = x * 3 + 7;
+    st.b = (unsigned int)(y + 11);
+    st.c = (short)(%(csh)d + 1);
+    st.d = (long long)st.a * 5LL - 3LL;
+    st.p.x = x + 1;
+    st.p.y = y + 2;
+    st2 = st;
+
+    for (k = 0; k < %(loops)d; k++) {
+        int j = k & 7;
+        x = (x %(op)s a[j] + k + %(m1)d) & 1023;
+        y = (x ^ (y >> 1) ^ (k * %(m2)d)) & 1023;
+        h ^= (unsigned long long)(x + y);
+        h *= 1099511628211ULL;
+        ux = ux + (unsigned int)x * 3u + %(bigc)du;
+        u[j] = u[j] + ux;
+        h ^= (unsigned long long)ux;
+        h *= 1099511628211ULL;
+        lx = lx %(lop)s (long long)(u[j] & 255u) + (long long)k;
+        lx = lx & 0xFFFFFFFFFFLL;
+        h ^= (unsigned long long)lx;
+        h *= 1099511628211ULL;
+        sh[j] = (short)((sh[j] + (short)(k & 15)) & 1023);
+        uc[j] = (unsigned char)((uc[j] + (unsigned char)(k & 7)) & 127u);
+        h ^= (unsigned long long)(sh[j] + uc[j]);
+        h *= 1099511628211ULL;
+        p[j] = p[j] + 1;
+        h ^= (unsigned long long)(unsigned int)q[j];
+        h *= 1099511628211ULL;
+        p[(j + %(loff)d) & 7] = (p[(j + %(loff)d) & 7] ^ (k & 7));
+        h ^= (unsigned long long)(unsigned int)p[(j + %(loff)d) & 7];
+        h *= 1099511628211ULL;
+        st.a += st2.a & 7;
+        st.b = st.b + (unsigned int)(k & 3);
+        st.d += (long long)(st.p.y & 3);
+        h ^= (unsigned long long)((long long)st.a + (long long)st.b + (long long)st.c + st.d + (long long)st.p.x + (long long)st.p.y);
+        h *= 1099511628211ULL;
+        switch (k & 3) {
+        case 0: h ^= %(sw0)s; break;
+        case 1: h ^= (unsigned long long)(j + 1); break;
+        case 2: h ^= (unsigned long long)((x & 15) + 7); break;
+        default: h ^= (unsigned long long)(y & 31); break;
+        }
+        h *= 1099511628211ULL;
+        if ((k & 7) == 0) {
+            h ^= (unsigned long long)rec_sum(k & 7);
+            h *= 1099511628211ULL;
+        }
+        {
+            double dv = 1.0 + (double)(k & 3) * 0.5;
+            double ds = dv * (double)((x & 7) + 1);
+            h ^= (unsigned long long)(long long)(ds * 4.0);
+            h *= 1099511628211ULL;
+        }
+        if (%(cond)s) {
+            h ^= (unsigned long long)(%(ba)s);
+        } else {
+            h ^= (unsigned long long)(%(bb)s);
+        }
+        h *= 1099511628211ULL;
+    }
+    printf("%%llu\\n", h);
+    return 0;
+}
+''' % locals()
+    meta = {'id': i, 'seed': seed, 'gen': 'v2', 'op': op, 'cond': cond, 'loops': loops}
+    return src, meta
+
+
+def gen_program(i, seed, gen='v2'):
+    if gen == 'v1':
+        return gen_program_v1(i, seed)
+    return gen_program_v2(i, seed)
+
+
 def run_one(args):
-    i, seed, cc, workroot = args
-    src, meta = gen_program(i, seed)
+    i, seed, cc, workroot, qcc_flags = args[:5]
+    gen = args[5] if len(args) > 5 else 'v2'
+    src, meta = gen_program(i, seed, gen)
     wd = os.path.join(workroot, 'p%04d' % i)
     os.makedirs(wd, exist_ok=True)
     cpath = os.path.join(wd, 'p.c')
@@ -105,7 +238,7 @@ def run_one(args):
         try:
             rg = subprocess.run(['gcc', '-O0', cpath, '-o', gexe], capture_output=True, env=env, timeout=120)
             rec['gcc_compile_rc'] = rg.returncode
-            rq = subprocess.run([cc, cpath, '-o', qexe], capture_output=True, env=env, timeout=120)
+            rq = subprocess.run([cc, cpath, '-o', qexe] + list(qcc_flags), capture_output=True, env=env, timeout=120)
             rec['qcc_compile_rc'] = rq.returncode
         except OSError as e:
             rec['same'] = False
@@ -145,6 +278,8 @@ def main(argv=None):
     ap.add_argument('--json', default=DEFAULT_JSON)
     ap.add_argument('--overwrite-baseline', action='store_true', help='显式允许覆盖既有默认基线 JSON（默认拒绝）')
     ap.add_argument('--keep-diffs', action='store_true')
+    ap.add_argument('--qcc-flags', nargs='*', default=[], help='附加给 qcc 的参数（如 -O2 / -O2 --no-mid-all）；默认空=原口径')
+    ap.add_argument('--gen', choices=['v1', 'v2'], default='v2', help='生成器版本：v2=深覆盖（N6 默认；pointer/alias/struct/switch/recursion/mixed/overflow/double），v1=旧形态（复现 20261220 基线）')
     a = ap.parse_args(argv)
     cc = os.path.abspath(a.cc)
     if not os.path.exists(cc):
@@ -153,7 +288,7 @@ def main(argv=None):
     workroot = tempfile.mkdtemp(prefix='csmith_shell_')
     t0 = time.time()
     try:
-        tasks = [(i, a.seed, cc, workroot) for i in range(1, a.n + 1)]
+        tasks = [(i, a.seed, cc, workroot, list(a.qcc_flags), a.gen) for i in range(1, a.n + 1)]
         results = []
         with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, a.jobs)) as ex:
             for rec in ex.map(run_one, tasks):
@@ -167,7 +302,7 @@ def main(argv=None):
         csmith_which = shutil.which('csmith')
         out = {
             'schema': 'jiayan-csmith-shell-checksums/1',
-            'generator': 'builtin-csmith-shell/1' + ('' if csmith_which else ' (csmith not on PATH)'),
+            'generator': 'builtin-csmith-shell/' + ('2' if a.gen == 'v2' else '1') + ('' if csmith_which else ' (csmith not on PATH)'),
             'n': a.n,
             'seed': a.seed,
             'n_diff': len(bad),

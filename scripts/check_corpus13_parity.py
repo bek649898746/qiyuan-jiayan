@@ -91,7 +91,7 @@ def main():
         env0['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
         for k in [k for k in env0 if k.startswith('QCC_DBG') or k == 'QCC_DUMP']:
             env0.pop(k, None)
-        env0.pop(_QCGEN, None)
+        env0[_QCGEN] = 'legacy'
         env1 = dict(env0)
         env1[_QCGEN] = 'ir'
         for p in files[:15]:

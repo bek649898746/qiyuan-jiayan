@@ -60,7 +60,7 @@ def run(cc, args, ir):
     if ir:
         e[_QCGEN] = 'ir'
     else:
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
     for k in [k for k in e if k.startswith('QCC_DBG') or k == 'QCC_DUMP']:
         e.pop(k, None)
     return subprocess.run([cc] + args, capture_output=True, env=e)

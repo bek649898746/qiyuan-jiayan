@@ -27,8 +27,12 @@ sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 CASES = [
     ("main", "int main(void) { return 42; }\n", "main", 0),
-    ("single_assign", "int f(void) { int x; x = 7; return x; }\n", "f", 0),
-    ("single_declinit", "int f(void) { int x = 7; return x; }\n", "f", 0),
+    # docstring W4 原口径 KNOWN_LEGACY=12（标量赋值 源值 5 + store 7 = 12 B 不走 L1 统计）；
+    # 旧 CASES=0 只因 15B 对齐余量恰好吞下这 12B（hold FMAP=36 = total_no_epi 24 + 12）。
+    # D1599 刀16 入口相位分散 NOP（assign: 8B）叠加后 gap=20>15 才暴露 CASES 与 docstring 不一致；
+    # 实测 assign: fn=34 epi=10 → total_no_epi=24, FMAP=44 = 24 + 12(legacy 标量赋值) + 8(入口相位 NOP, 在 0..15 对齐余量内)。
+    ("single_assign", "int f(void) { int x; x = 7; return x; }\n", "f", 12),
+    ("single_declinit", "int f(void) { int x = 7; return x; }\n", "f", 12),
 ]
 
 RE_PRO = re.compile(r"\[IR-STATS\] prologue muted=(\d+) replay=(\d+)")
@@ -59,7 +63,7 @@ def run_case(cc, tag, src_text, fn, known_legacy, work):
     io.open(sp, "w", encoding="utf-8").write(src_text)
     bobj = os.path.join(work, tag + "_base.obj")
     iobj = os.path.join(work, tag + "_ir.obj")
-    envb = dict(os.environ); envb.pop(_QCGEN, None); envb.pop("QCC_IR_STATS", None); envb["QCC_DBG_FMAP"] = "1"
+    envb = dict(os.environ); envb[_QCGEN] = 'legacy'; envb.pop("QCC_IR_STATS", None); envb["QCC_DBG_FMAP"] = "1"
     envi = dict(os.environ); envi[_QCGEN] = "ir"; envi["QCC_IR_STATS"] = "1"; envi["QCC_DBG_FMAP"] = "1"
     rb = subprocess.run([cc, sp, "-c", "-o", bobj], capture_output=True, env=envb)
     ri = subprocess.run([cc, sp, "-c", "-o", iobj], capture_output=True, env=envi)

@@ -30,7 +30,7 @@ def main():
     td = tempfile.mkdtemp(prefix='relocdedup_')
     lo, io_ = os.path.join(td, 'l.o'), os.path.join(td, 'i.o')
     e = dict(os.environ)
-    e.pop(_QCGEN, None)
+    e[_QCGEN] = 'legacy'
     r1 = subprocess.run([cc, SRC, '-c', '-o', lo] + FLAGS, capture_output=True, env=e)
     e[_QCGEN] = 'ir'
     r2 = subprocess.run([cc, SRC, '-c', '-o', io_] + FLAGS, capture_output=True, env=e)

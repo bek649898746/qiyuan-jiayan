@@ -46,7 +46,7 @@ def main():
     src = os.path.join(REPO, '_t', 'clearall.c')
     if os.path.isfile(src):
         lo, iob = os.path.join(td, 'cl_l.o'), os.path.join(td, 'cl_i.o')
-        e = dict(os.environ); e.pop(_QCGEN, None)
+        e = dict(os.environ); e[_QCGEN] = 'legacy'
         r1 = subprocess.run([cc, src, '-c', '-o', lo], capture_output=True, env=e)
         e[_QCGEN] = 'ir'
         r2 = subprocess.run([cc, src, '-c', '-o', iob], capture_output=True, env=e)
@@ -68,7 +68,7 @@ def main():
             if tag == 'IR':
                 e[_QCGEN] = 'ir'
             else:
-                e.pop(_QCGEN, None)
+                e[_QCGEN] = 'legacy'
             r = subprocess.run([cc, src, '-o', exe], capture_output=True, env=e)
             if r.returncode or not os.path.isfile(exe):
                 print('FAIL runtime %s COMPILE rc=%d' % (tag, r.returncode)); bad += 1; continue
@@ -84,7 +84,7 @@ def main():
     src = os.path.join(CURL, 'cookie.c')
     if os.path.isfile(src):
         lo, iob = os.path.join(td, 'ck_l.o'), os.path.join(td, 'ck_i.o')
-        e = dict(os.environ); e.pop(_QCGEN, None)
+        e = dict(os.environ); e[_QCGEN] = 'legacy'
         r1 = subprocess.run([cc, src, '-c', '-o', lo] + FLAGS_CURL, capture_output=True, env=e)
         e[_QCGEN] = 'ir'
         r2 = subprocess.run([cc, src, '-c', '-o', iob] + FLAGS_CURL, capture_output=True, env=e)

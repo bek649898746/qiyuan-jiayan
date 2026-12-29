@@ -142,7 +142,7 @@ def main():
             if mode == 'ir':
                 e[_QCGEN] = 'ir'
             else:
-                e.pop(_QCGEN, None)
+                e[_QCGEN] = 'legacy'
             out = os.path.join(d, name + '.' + mode + '.o')
             rc, so, se = sh([cc, sp, '-c', '-o', out], env=e, cwd=d)
             if rc != 0 or not os.path.exists(out):

@@ -39,7 +39,7 @@ def main():
         if mode == 'ir':
             env[_QCGEN] = 'ir'
         else:
-            env.pop(_QCGEN, None)
+            env[_QCGEN] = 'legacy'
         cmd = [sys.executable, '-X', 'utf8', RUNNER, '--cc', cc_path] + PREFIXES
         r = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env, timeout=600)
         out = ((r.stdout or b'') + (r.stderr or b'')).decode('utf-8', 'replace')

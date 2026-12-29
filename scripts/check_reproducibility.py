@@ -22,7 +22,7 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 EMBEDDED = ['compat_prelude.h', 'srclib/qcc_rt.c',
-            'srclib/qcc_rt_ws.c', 'srclib/qcc_snprintf_mini.c']
+            'srclib/qcc_snprintf_mini.c']
 CORE = ['srclib_jiayan/qcc_zh.jy']
 
 fail = 0

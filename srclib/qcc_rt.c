@@ -851,8 +851,12 @@ static void (*__qcc_ch_slp)(int) = 0;
 static unsigned int (*__qcc_ch_tick)(void) = 0;
 static int __qcc_ch_probe = 0;
 static long long __qcc_ch_pad16 = 0;
-static void __qcc_ch_lock(void) { while (原子 加(&__qcc_ch_glock, 1) != 0) { 原子 加(&__qcc_ch_glock, -1); } }
+static void __qcc_ch_lock(void) { int sp = 0; while (原子 加(&__qcc_ch_glock, 1) != 0) { 原子 加(&__qcc_ch_glock, -1); sp = sp + 1; if ((sp & 255) == 0) Sleep(0); } }
 static void __qcc_ch_unlock(void) { 原子 加(&__qcc_ch_glock, -1); }
+/* C6 修 (2026-12-27): 通道数据面 改 per-slot 锁 (原 全通道 一把 __qcc_ch_glock ⟹ 多通道并发 串行化); 全局锁 只保 槽位分配 (new) */
+static int __qcc_ch_slk[64];
+static void __qcc_ch_lock_s(int s) { int sp = 0; while (原子 加(&__qcc_ch_slk[s], 1) != 0) { 原子 加(&__qcc_ch_slk[s], -1); sp = sp + 1; if ((sp & 255) == 0) Sleep(0); } }
+static void __qcc_ch_unlock_s(int s) { 原子 加(&__qcc_ch_slk[s], -1); }
 static void __qcc_ch_init(void) {
     if (__qcc_ch_probe) return;
     __qcc_ch_probe = 1;
@@ -866,15 +870,14 @@ static void __qcc_ch_yield(void) { __qcc_ch_init(); if (__qcc_ch_swt) __qcc_ch_s
 static unsigned int __qcc_ch_now(void) { __qcc_ch_init(); return __qcc_ch_tick ? __qcc_ch_tick() : 0; }
 static void __qcc_ch_ensure(int s, int cap) { /* 只服务文件级字面槽 0..31；动态槽 32..63 由 __qcc_ch_new 初始化 */
     if (s < 0 || s >= 32) { fprintf(stderr, "[ERR] A5007 通道槽位越界 (slot=%d)\n", s); exit(2); }
-    if (__qcc_ch_used[s]) return;
     if (cap <= 0) { fprintf(stderr, "[ERR] A5007 通道句柄未初始化 (slot=%d)\n", s); exit(2); }
-    __qcc_ch_lock();
+    __qcc_ch_lock_s(s);
     if (!__qcc_ch_used[s]) {
-        if (cap > 256) { __qcc_ch_unlock(); fprintf(stderr, "[ERR] A5007 通道容量超上限 256\n"); exit(2); }
+        if (cap > 256) { __qcc_ch_unlock_s(s); fprintf(stderr, "[ERR] A5007 通道容量超上限 256\n"); exit(2); }
         __qcc_ch_cap[s] = cap; __qcc_ch_head[s] = 0; __qcc_ch_tail[s] = 0; __qcc_ch_count[s] = 0;
         __qcc_ch_closed_[s] = 0; __qcc_ch_empty_[s] = 0; __qcc_ch_used[s] = 1;
     }
-    __qcc_ch_unlock();
+    __qcc_ch_unlock_s(s);
 }
 /* ORD-20261102-84：统一句柄解析 —— 动态句柄 = 槽号 | 代际<<6；文件级字面槽 0..31 不做代际校验。
    任何范围/状态/代际不符 ⟹ A5008 + exit(8)（绝不静默串台）。 */
@@ -887,16 +890,16 @@ static int __qcc_ch_live_locked(int h, int s) { /* 调用者持锁：文件级�
     return __qcc_ch_used[s] && __qcc_ch_gen[s] == (unsigned int)(h >> 6);
 }
 static void __qcc_ch_guard_locked(int h, int s) { /* 调用者持锁：resolve 与 实际操作 之间 若 被 释放/复用 ⟹ 响亮 A5008 */
-    if (!__qcc_ch_live_locked(h, s)) { __qcc_ch_unlock(); __qcc_ch_fail(h); }
+    if (!__qcc_ch_live_locked(h, s)) { __qcc_ch_unlock_s(s); __qcc_ch_fail(h); }
 }
 static int __qcc_ch_resolve(int h, int cap) {
     if (h < 0) __qcc_ch_fail(h);
     if (h < 32) { __qcc_ch_ensure(h, cap); return h; } /* 文件级字面槽 0..31（惰性初始化） */
     int s = h & 63; /* h 32..63 = 伪造/未初始化的动态槽号（g=0），不可当文件级槽 */
     if (s < 32 || s >= 64) __qcc_ch_fail(h);
-    __qcc_ch_lock();
+    __qcc_ch_lock_s(s);
     int ok = __qcc_ch_live_locked(h, s);
-    __qcc_ch_unlock();
+    __qcc_ch_unlock_s(s);
     if (!ok) __qcc_ch_fail(h);
     return s;
 }
@@ -906,17 +909,20 @@ static int __qcc_ch_resolve(int h, int cap) {
 int __qcc_ch_new(int cap) {
     if (cap < 1) cap = 1;
     if (cap > 256) { fprintf(stderr, "[ERR] A5007 通道容量超上限 256\n"); exit(2); }
-    __qcc_ch_lock();
+    __qcc_ch_lock(); /* C6: 全局锁 只保 槽位分配; 数据面 用 per-slot 锁 */
     for (int s = 32; s < 64; s++) {
+        __qcc_ch_lock_s(s);
         if (!__qcc_ch_used[s]) {
             unsigned int g = __qcc_ch_gen[s] + 1u;
-            if (g > __QCC_CH_GEN_MAX) continue; /* 该槽代际耗尽 ⟹ 永久弃用（跳过，绝不回绕导致旧句柄复活） */
+            if (g > __QCC_CH_GEN_MAX) { __qcc_ch_unlock_s(s); continue; } /* 该槽代际耗尽 ⟹ 永久弃用（跳过，绝不回绕导致旧句柄复活） */
             __qcc_ch_cap[s] = cap; __qcc_ch_head[s] = 0; __qcc_ch_tail[s] = 0; __qcc_ch_count[s] = 0;
             __qcc_ch_closed_[s] = 0; __qcc_ch_empty_[s] = 0; __qcc_ch_used[s] = 1;
             __qcc_ch_gen[s] = g;
+            __qcc_ch_unlock_s(s);
             __qcc_ch_unlock();
             return s | (int)(g << 6);
         }
+        __qcc_ch_unlock_s(s);
     }
     __qcc_ch_unlock();
     fprintf(stderr, "[ERR] A5007 通道句柄耗尽 (max 32 live handles, slots 32..63)\n");
@@ -926,31 +932,31 @@ int __qcc_ch_release(int h) { /* ORD-20261102-84：只能释放活的动态句�
     if (h < 32) __qcc_ch_fail(h); /* 文件级字面槽 0..31 / 伪造整数 32..63 一律拒绝 */
     int s = h & 63;
     if (s < 32 || s >= 64) __qcc_ch_fail(h);
-    __qcc_ch_lock();
-    if (!__qcc_ch_live_locked(h, s)) { __qcc_ch_unlock(); __qcc_ch_fail(h); }
+    __qcc_ch_lock_s(s);
+    if (!__qcc_ch_live_locked(h, s)) { __qcc_ch_unlock_s(s); __qcc_ch_fail(h); }
     __qcc_ch_used[s] = 0;
     if (__qcc_ch_gen[s] < __QCC_CH_GEN_MAX) __qcc_ch_gen[s] = __qcc_ch_gen[s] + 1u; /* 旧句柄 代际 落后 ⟹ 下次 使用 A5008；到上限则弃用该槽 */
     __qcc_ch_cap[s] = 0; __qcc_ch_head[s] = 0; __qcc_ch_tail[s] = 0; __qcc_ch_count[s] = 0;
     __qcc_ch_closed_[s] = 0; __qcc_ch_empty_[s] = 0;
-    __qcc_ch_unlock();
+    __qcc_ch_unlock_s(s);
     return 0;
 }
-int __qcc_ch_empty_count(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock(); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_empty_[s]; __qcc_ch_unlock(); return r; }
+int __qcc_ch_empty_count(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock_s(s); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_empty_[s]; __qcc_ch_unlock_s(s); return r; }
 int __qcc_ch_send(int h, long long v, int cap) {
     int s = __qcc_ch_resolve(h, cap);
     unsigned int t0 = 0; int started = 0;
     for (;;) {
-        __qcc_ch_lock();
+        __qcc_ch_lock_s(s);
         __qcc_ch_guard_locked(h, s); /* 阻塞期间 若 句柄 被 释放/复用 ⟹ A5008（绝不再写进 新 通道） */
-        if (__qcc_ch_closed_[s]) { __qcc_ch_unlock(); fprintf(stderr, "[ERR] A5006 通道已关闭 (channel closed) - abort\n"); exit(1); }
+        if (__qcc_ch_closed_[s]) { __qcc_ch_unlock_s(s); fprintf(stderr, "[ERR] A5006 通道已关闭 (channel closed) - abort\n"); exit(1); }
         if (__qcc_ch_count[s] < __qcc_ch_cap[s]) {
             __qcc_ch_buf[s][__qcc_ch_tail[s]] = v;
             __qcc_ch_tail[s] = (__qcc_ch_tail[s] + 1) % __qcc_ch_cap[s];
             __qcc_ch_count[s] = __qcc_ch_count[s] + 1;
-            __qcc_ch_unlock();
+            __qcc_ch_unlock_s(s);
             return 0;
         }
-        __qcc_ch_unlock();
+        __qcc_ch_unlock_s(s);
         if (!started) { started = 1; t0 = __qcc_ch_now(); }
         if (__qcc_ch_now() - t0 > 10000) { fprintf(stderr, "[ERR] A5007 通道已满且无进展 (channel full, no consumer) - abort\n"); exit(7); }
         __qcc_ch_yield();
@@ -958,28 +964,28 @@ int __qcc_ch_send(int h, long long v, int cap) {
 }
 int __qcc_ch_recv(int h, void *out, int width, int cap) {
     int s = __qcc_ch_resolve(h, cap);
-    __qcc_ch_lock();
+    __qcc_ch_lock_s(s);
     __qcc_ch_guard_locked(h, s);
     if (__qcc_ch_count[s] > 0) {
         long long v = __qcc_ch_buf[s][__qcc_ch_head[s]];
         __qcc_ch_head[s] = (__qcc_ch_head[s] + 1) % __qcc_ch_cap[s];
         __qcc_ch_count[s] = __qcc_ch_count[s] - 1;
-        __qcc_ch_unlock();
+        __qcc_ch_unlock_s(s);
         if (width == 8) *(long long *)out = v;
         else if (width == 2) *(short *)out = (short)v;
         else if (width == 1) *(char *)out = (char)v;
         else *(int *)out = (int)v;
         return 1;
     }
-    if (__qcc_ch_closed_[s]) { __qcc_ch_unlock(); fprintf(stderr, "[ERR] A5006 通道已关闭 (channel closed) - abort\n"); exit(1); }
+    if (__qcc_ch_closed_[s]) { __qcc_ch_unlock_s(s); fprintf(stderr, "[ERR] A5006 通道已关闭 (channel closed) - abort\n"); exit(1); }
     __qcc_ch_empty_[s] = __qcc_ch_empty_[s] + 1;
-    __qcc_ch_unlock();
+    __qcc_ch_unlock_s(s);
     return 0;
 }
-int __qcc_ch_ready(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock(); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_count[s] > 0; __qcc_ch_unlock(); return r; }
-int __qcc_ch_ready_send(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock(); __qcc_ch_guard_locked(h, s); int r = (__qcc_ch_count[s] < __qcc_ch_cap[s]) && !__qcc_ch_closed_[s]; __qcc_ch_unlock(); return r; }
-int __qcc_ch_close(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock(); __qcc_ch_guard_locked(h, s); __qcc_ch_closed_[s] = 1; __qcc_ch_unlock(); return 0; }
-int __qcc_ch_closed(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock(); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_closed_[s]; __qcc_ch_unlock(); return r; }
+int __qcc_ch_ready(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock_s(s); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_count[s] > 0; __qcc_ch_unlock_s(s); return r; }
+int __qcc_ch_ready_send(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock_s(s); __qcc_ch_guard_locked(h, s); int r = (__qcc_ch_count[s] < __qcc_ch_cap[s]) && !__qcc_ch_closed_[s]; __qcc_ch_unlock_s(s); return r; }
+int __qcc_ch_close(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock_s(s); __qcc_ch_guard_locked(h, s); __qcc_ch_closed_[s] = 1; __qcc_ch_unlock_s(s); return 0; }
+int __qcc_ch_closed(int h, int cap) { int s = __qcc_ch_resolve(h, cap); __qcc_ch_lock_s(s); __qcc_ch_guard_locked(h, s); int r = __qcc_ch_closed_[s]; __qcc_ch_unlock_s(s); return r; }
 static int __qcc_ch_rt_end = 0; /* L1 运行期块终点标记（同上） */
 /* R570 (2026-10-08 虾米 · C类攻坚 批C-W · 族3 #60 **线程池**): `线程池 池, N;` → __qcc_tp_new(N);
    `提交 池, 任务, 实参;` → __qcc_tp_submit(任务, 实参); `等待池 池;` → __qcc_tp_wait()。
@@ -1010,9 +1016,9 @@ static long long __tp_pad16 = 0;
         ⚠️ 故 `等待子` 需 **>= 2 个 工作线程**（池 内 只有 己 一个 时, 己 子任务 无人 可 窃 ⟹ 死锁, 文档 记录）;
      ③ 参与者 身份 走 **TLS**（kernel32 TlsAlloc/TlsSetValue/TlsGetValue, **动态 解析** —— 与 futex 同款,
         不动 IAT 固定槽表）; TLS 不可用 ⟹ 提交子/等待子 **响亮 拒绝** (exit 2), 不 静默降级;
-     ④ 队列 互斥 = **自旋锁**, 用 已验证 的 `原子 加` (lock xadd, 返 旧值) 实现 test-and-set ——
-        **不 用 `原子 比较交换`**: 本轮 现场 实证 该 builtin 在 本 语境 下 恒 失败 (诊断: CAS 返值 ≠ 期望,
-        队列 头 永不 前进 ⟹ 认领 死循环), 故 改 锁 方案 (队列 操作 普通 读写 + 锁 保护, 零 CAS);
+      ④ 队列 互斥 = **自旋锁**, 用 `原子 加` (lock xadd, 返 旧值) 实现 test-and-set + 退避 (`Sleep(0)` 每 256 圈);
+        2026-12-27 复核: 早前记录的「`原子 比较交换` 在本语境 恒 失败」不成立 — E 路单线程 probe 四档全对、
+        本轮 sem/rwlock 双线程实测亦正确; sem_wait/rwlock_rd/rwlock_wr 仍用 CAS (队列 锁 仍 用 xadd 自旋 + 退避);
      ⑤ 误用 响亮: 等待子 而 未 开 / 池 未 声明 / 队列 满 ⟹ fprintf(stderr) + exit(非 0);
      ⑥ 诊断: 环境变量 QCC_DBG_WS=1 ⟹ 打印 启动/提交/认领/退出 轨迹 (默认 零输出);
      ⑦ 数据 增量 见 下方 注释 (16 字节 倍数 规约, 由 闸内 feat_zh_attribute94.c 反证)。 */
@@ -1035,7 +1041,7 @@ static int (*__ws_tlsset)(int, void *) = 0;
 static void *(*__ws_tlsget)(int) = 0;
 int __ws_steals = 0;          /* 成功 **窃取** 次数 (非 static: 供 闸内 锚 断言 窃取 真 发生) */
 static int __ws_pad[4];       /* 数据 补齐 —— 实测: 运行时 其余 增量 已 是 16 的 倍数, 只 需 本 段 自身 为 16 的倍数 (探针: pad 16/32/48 字节 通过, 24/40/56 失败) */
-static void __ws_lock(void) { while (原子 加(&__ws_lk, 1) != 0) { 原子 加(&__ws_lk, -1); } }
+static void __ws_lock(void) { int sp = 0; while (原子 加(&__ws_lk, 1) != 0) { 原子 加(&__ws_lk, -1); sp = sp + 1; if ((sp & 255) == 0) Sleep(0); } }
 static void __ws_unlock(void) { 原子 加(&__ws_lk, -1); }
 static void __ws_init(void) {
     if (__ws_tried) return;
@@ -1414,11 +1420,13 @@ void 释放原子(struct Rc r) {
    #56 信号量 (计数信号量): __qcc_sem_wait = P 忙等到 count>0 再原子减; __qcc_sem_post = V 原子加 */
 int __qcc_sem_init(int *s, int v) { *s = v; return 0; }
 int __qcc_sem_wait(int *s) {
+    int sp = 0;
     while (1) {
         int old = *s;
         if (old > 0) {
             if (原子 比较交换(s, old, old - 1) == old) return 0; /* CAS 成功 = 拿到一个许可 */
         }
+        sp = sp + 1; if ((sp & 255) == 0) Sleep(0);
     }
 }
 int __qcc_sem_post(int *s) {
@@ -1428,42 +1436,87 @@ int __qcc_sem_post(int *s) {
 
 /* #51 读写锁 (读者优先, 写者独占): state>0 读者数, state==0 空闲, state==-1 写者持有 */
 int __qcc_rwlock_rd(int *s) { /* 读者: 忙等非写状态, 原子 +1 */
+    int sp = 0;
     while (1) {
         int old = *s;
         if (old >= 0) {
             if (原子 比较交换(s, old, old + 1) == old) return 0;
         }
+        sp = sp + 1; if ((sp & 255) == 0) Sleep(0);
     }
 }
 int __qcc_rwlock_wr(int *s) { /* 写者: 忙等完全空闲, 置 -1 */
+    int sp = 0;
     while (1) {
         int old = *s;
         if (old == 0) {
             if (原子 比较交换(s, 0, -1) == 0) return 0;
         }
+        sp = sp + 1; if ((sp & 255) == 0) Sleep(0);
     }
 }
-int __qcc_rwlock_un(int *s) {
-    if (*s == -1) *s = 0; /* 写锁释放 → 空闲 */
-    else 原子 加(s, -1); /* 读锁释放 → 读者数 -1 */
-    return 0;
+int __qcc_rwlock_un(int *s) { /* C9 修: 原子 CAS 释放 + 下溢守卫 (原 if(-1)=0 / else 原子加 -1 ⟹ 重复放锁 读者数下穿 0 落进写者态) */
+    int old;
+    if (!s) return 22;
+    while (1) {
+        old = *s;
+        if (old == -1) { if (原子 比较交换(s, -1, 0) == -1) return 0; }
+        else if (old > 0) { if (原子 比较交换(s, old, old - 1) == old) return 0; }
+        else return 22; /* 已空闲: 重复放锁 响亮拒绝 */
+    }
 }
 
-/* #50 条件变量 (futex 式计数): 等条件 = 登记轮次+忙等计数前进; 唤醒 = 计数+1 (单); 唤醒全部 = 计数+1000 (所有等待者) */
-int __qcc_cv_wait(int *cv, int *mtx) { /* mtx 可选: 等待前释放锁, 醒来重取 */
-    if (mtx) *mtx = 0; /* 释放互斥锁 */
-    int my = (*cv) + 1;
-    *cv = my; /* 登记等待轮次 */
-    while (*cv == my) { } /* 忙等: 计数前进 = 信号到达 */
-    if (mtx) { while (*mtx != 0) { } *mtx = 1; } /* 重取互斥锁 */
+/* #50 条件变量 — C4 修 (2026-12-27 · 根治): 原实现 普通赋值当锁 (*mtx=0/*mtx=1) + 计数轮次 ⟹
+   lost-wakeup / 两等待者 可同时通过。改: 运行时槽表 (cv 地址 → waiters/tokens) + 原子令牌;
+   mutex 释放 = 原子 比较交换(mtx,1,0); 重取 = 原子 比较交换(mtx,0,1) 自旋+Sleep(0) 退避;
+   signal = 有等待者才发 1 令牌; broadcast = 令牌置为全部等待者。 */
+#define __QCC_CV_MAX 64
+typedef struct { int *cv; int waiters; int tokens; int used; } __qcc_cv_slot;
+static __qcc_cv_slot __qcc_cv_tbl[__QCC_CV_MAX];
+static int __qcc_cv_lk = 0;
+static void __qcc_cv_lock(void) { int sp = 0; while (原子 加(&__qcc_cv_lk, 1) != 0) { 原子 加(&__qcc_cv_lk, -1); sp = sp + 1; if ((sp & 255) == 0) Sleep(0); } }
+static void __qcc_cv_unlock(void) { 原子 加(&__qcc_cv_lk, -1); }
+static __qcc_cv_slot *__qcc_cv_find(int *cv, int make) {
+    int i;
+    for (i = 0; i < __QCC_CV_MAX; i++) if (__qcc_cv_tbl[i].used && __qcc_cv_tbl[i].cv == cv) return &__qcc_cv_tbl[i];
+    if (!make) return 0;
+    for (i = 0; i < __QCC_CV_MAX; i++) if (!__qcc_cv_tbl[i].used) { __qcc_cv_tbl[i].used = 1; __qcc_cv_tbl[i].cv = cv; __qcc_cv_tbl[i].waiters = 0; __qcc_cv_tbl[i].tokens = 0; return &__qcc_cv_tbl[i]; }
+    return 0;
+}
+int __qcc_cv_wait(int *cv, int *mtx) { /* mtx 可选: 等待前原子释放锁, 醒来原子重取 */
+    __qcc_cv_slot *s;
+    if (!cv) return 22;
+    __qcc_cv_lock();
+    s = __qcc_cv_find(cv, 1);
+    if (!s) { __qcc_cv_unlock(); return 11; }
+    s->waiters = s->waiters + 1;
+    __qcc_cv_unlock();
+    if (mtx) 原子 比较交换(mtx, 1, 0); /* 释放互斥锁 (原子 store) */
+    while (1) {
+        __qcc_cv_lock();
+        if (s->tokens > 0) { s->tokens = s->tokens - 1; s->waiters = s->waiters - 1; __qcc_cv_unlock(); break; }
+        __qcc_cv_unlock();
+        Sleep(0);
+    }
+    if (mtx) { while (原子 比较交换(mtx, 0, 1) != 0) { Sleep(0); } } /* 重取互斥锁 (原子) */
     return 0;
 }
 int __qcc_cv_signal(int *cv) {
-    (*cv) = (*cv) + 1; /* 计数前进, 唤醒一个等待者 */
+    __qcc_cv_slot *s;
+    if (!cv) return 0;
+    __qcc_cv_lock();
+    s = __qcc_cv_find(cv, 0);
+    if (s && s->waiters > s->tokens) s->tokens = s->tokens + 1;
+    __qcc_cv_unlock();
     return 0;
 }
 int __qcc_cv_broadcast(int *cv) {
-    (*cv) = (*cv) + 1000; /* 大步前进, 唤醒所有等待者 */
+    __qcc_cv_slot *s;
+    if (!cv) return 0;
+    __qcc_cv_lock();
+    s = __qcc_cv_find(cv, 0);
+    if (s) s->tokens = s->waiters;
+    __qcc_cv_unlock();
     return 0;
 }
 
@@ -1880,8 +1933,29 @@ long long __mulh(long long a, long long b) {
    pthread_create/thrd_create: CreateThread + 线程 trampoline (记录 return/retval);
    mutex: Win32 CRITICAL_SECTION (pthread_mutex_t / mtx_t 布局 40B 对齐 compat_prelude);
    cond: Win32 CONDITION_VARIABLE; tss/key: 动态解析 TlsAlloc/TlsSetValue/TlsGetValue。 */
-typedef struct { void *fn; void *arg; void *ret; void *h; } __qcc_pth_box;
-typedef struct { void *fn; void *arg; int ret; void *h; } __qcc_thrd_box;
+/* ==== T5 (2026-12-19): C11 threads / POSIX pthread 真运行期 ====
+   pthread_create/thrd_create: CreateThread + 线程 trampoline (记录 return/retval);
+   mutex: Win32 CRITICAL_SECTION (pthread_mutex_t / mtx_t 布局 40B 对齐 compat_prelude);
+   cond: Win32 CONDITION_VARIABLE; tss/key: 动态解析 TlsAlloc/TlsSetValue/TlsGetValue。
+   C1/C2/C3 修 (2026-12-27): 线程槽表 256+代际（join 清槽、双 join 返 ESRCH 不 UAF；detach 真回收）；
+   mutexattr type 生效 (NORMAL 0 / RECURSIVE 1 / ERRORCHECK 2; attr 为 int* 4B 与内建头一致)。 */
+#define __QCC_PTH_MAX 256
+typedef struct { void *fn; void *arg; void *ret; int reti; void *h; unsigned int gen; int used; int detached; int done; int is_thrd; } __qcc_pth_box;
+static __qcc_pth_box __qcc_pth_tbl[__QCC_PTH_MAX];
+static int __qcc_pth_lk = 0;
+static void __qcc_pth_lock(void) { while (原子 加(&__qcc_pth_lk, 1) != 0) { 原子 加(&__qcc_pth_lk, -1); __qcc_ch_yield(); } }
+static void __qcc_pth_unlock(void) { 原子 加(&__qcc_pth_lk, -1); }
+
+/* mutex type 表 (pthread_mutex_t 40B 被 CRITICAL_SECTION 全占，type 旁存 256 槽表) */
+typedef struct { void *m; int type; } __qcc_mtx_ent;
+static __qcc_mtx_ent __qcc_mtx_tbl[256];
+static int __qcc_mtx_type(void *m) { int i; for (i = 0; i < 256; i++) if (__qcc_mtx_tbl[i].m == m) return __qcc_mtx_tbl[i].type; return 0; }
+static void __qcc_mtx_reg(void *m, int t) {
+    int i;
+    for (i = 0; i < 256; i++) if (__qcc_mtx_tbl[i].m == m) { __qcc_mtx_tbl[i].type = t; return; }
+    for (i = 0; i < 256; i++) if (!__qcc_mtx_tbl[i].m) { __qcc_mtx_tbl[i].m = m; __qcc_mtx_tbl[i].type = t; return; }
+}
+static void __qcc_mtx_unreg(void *m) { int i; for (i = 0; i < 256; i++) if (__qcc_mtx_tbl[i].m == m) { __qcc_mtx_tbl[i].m = 0; __qcc_mtx_tbl[i].type = 0; return; } }
 
 /* 线程/同步 Win32 原语动态解析 (同 __fx_init / __qcc_tls_init 口径):
    这些 API 不在固定 IAT 槽表内 ⟹ 直接调用会落「未登记外部函数 → 恒返 0」静默兜底。
@@ -1917,36 +1991,81 @@ static void __qcc_p_sync_init(void) {
 
 static unsigned long __stdcall __qcc_pth_tramp(void *p) {
     __qcc_pth_box *b = (__qcc_pth_box *)p;
-    b->ret = ((void *(*)(void *))b->fn)(b->arg);
+    if (b->is_thrd) b->reti = ((int (*)(void *))b->fn)(b->arg);
+    else b->ret = ((void *(*)(void *))b->fn)(b->arg);
+    __qcc_pth_lock();
+    b->done = 1;
+    if (b->detached) {
+        if (b->h) CloseHandle(b->h);
+        b->h = 0; b->used = 0;
+    }
+    __qcc_pth_unlock();
     return 0;
 }
-static unsigned long __stdcall __qcc_thrd_tramp(void *p) {
-    __qcc_thrd_box *b = (__qcc_thrd_box *)p;
-    b->ret = ((int (*)(void *))b->fn)(b->arg);
-    return (unsigned long)b->ret;
+
+static __qcc_pth_box *__qcc_pth_find(unsigned long long t, int *pi) {
+    int i = (int)(t & 255u);
+    unsigned int g = (unsigned int)(t >> 8);
+    if (i < 0 || i >= __QCC_PTH_MAX) return 0;
+    if (!__qcc_pth_tbl[i].used || __qcc_pth_tbl[i].gen != g) return 0;
+    if (pi) *pi = i;
+    return &__qcc_pth_tbl[i];
 }
+
 int pthread_create(unsigned long long *t, const void *attr, void *(*start)(void *), void *arg) {
-    __qcc_pth_box *b;
+    int i = -1, k = 0; unsigned int g = 0; void *h = 0;
     (void)attr;
     if (!t || !start) return 22;
-    b = (__qcc_pth_box *)malloc(sizeof(__qcc_pth_box));
-    if (!b) return 12;
-    b->fn = (void *)start; b->arg = arg; b->ret = 0; b->h = 0;
-    b->h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_pth_tramp, (void *)b, 0, 0);
-    if (!b->h) { free(b); return 11; }
-    *t = (unsigned long long)(unsigned long long)b;
+    __qcc_pth_lock();
+    for (k = 0; k < __QCC_PTH_MAX; k++) if (!__qcc_pth_tbl[k].used) { i = k; break; }
+    if (i < 0) { __qcc_pth_unlock(); return 11; }
+    __qcc_pth_tbl[i].used = 1;
+    g = __qcc_pth_tbl[i].gen + 1u;
+    __qcc_pth_tbl[i].gen = g;
+    __qcc_pth_tbl[i].fn = (void *)start; __qcc_pth_tbl[i].arg = arg;
+    __qcc_pth_tbl[i].ret = 0; __qcc_pth_tbl[i].reti = 0;
+    __qcc_pth_tbl[i].h = 0; __qcc_pth_tbl[i].detached = 0; __qcc_pth_tbl[i].done = 0; __qcc_pth_tbl[i].is_thrd = 0;
+    __qcc_pth_unlock();
+    h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_pth_tramp, (void *)&__qcc_pth_tbl[i], 0, 0);
+    if (!h) { __qcc_pth_lock(); __qcc_pth_tbl[i].used = 0; __qcc_pth_unlock(); return 11; }
+    __qcc_pth_lock();
+    __qcc_pth_tbl[i].h = h;
+    __qcc_pth_unlock();
+    *t = ((unsigned long long)g << 8) | (unsigned long long)(unsigned int)i;
     return 0;
 }
+/* C1 修: join 查表验代际 — 第二次 join 返 ESRCH(3)（原 double join = free 后再读 box = UAF/双 free） */
 int pthread_join(unsigned long long t, void **retval) {
-    __qcc_pth_box *b = (__qcc_pth_box *)(unsigned long long)t;
-    if (!b) return 22;
-    WaitForSingleObject(b->h, 0xFFFFFFFF);
-    CloseHandle(b->h);
+    int i = -1; __qcc_pth_box *b; void *h = 0;
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b) { __qcc_pth_unlock(); return 3; }
+    if (b->detached) { __qcc_pth_unlock(); return 22; }
+    h = b->h;
+    __qcc_pth_unlock();
+    if (h) WaitForSingleObject(h, 0xFFFFFFFF);
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b || b->detached) { __qcc_pth_unlock(); return 3; }
     if (retval) *retval = b->ret;
-    free(b);
+    if (b->h) { CloseHandle(b->h); b->h = 0; }
+    b->used = 0;
+    __qcc_pth_unlock();
     return 0;
 }
-int pthread_detach(unsigned long long t) { (void)t; return 0; }
+/* C2 修: detach 置位 — 线程退出(trampoline)或已结束时 CloseHandle+清槽（原空操作 ⟹ 句柄/box 永漏） */
+int pthread_detach(unsigned long long t) {
+    int i = -1; __qcc_pth_box *b;
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b) { __qcc_pth_unlock(); return 3; }
+    if (!b->detached) {
+        b->detached = 1;
+        if (b->done) { if (b->h) { CloseHandle(b->h); b->h = 0; } b->used = 0; }
+    }
+    __qcc_pth_unlock();
+    return 0;
+}
 unsigned long long pthread_self(void) {
     unsigned long id = 0;
     __qcc_p_sync_init();
@@ -1956,34 +2075,59 @@ unsigned long long pthread_self(void) {
 int pthread_equal(unsigned long long a, unsigned long long b) { return a == b; }
 void pthread_exit(void *retval) { (void)retval; _exit_proc(0); }
 
+/* CRITICAL_SECTION 同布局 (pthread_mutex_t 40B): [0]=DebugInfo [8]=LockCount [12]=RecursionCount [16]=OwningThread */
+static int __qcc_cs_owner(void *m) {
+    unsigned long long ow;
+    int rc;
+    if (!__qp_tid) return 0;
+    rc = ((int *)m)[3];
+    if (rc <= 0) return 0;
+    ow = ((unsigned long long *)m)[2];
+    return ow == (unsigned long long)__qp_tid();
+}
 int pthread_mutex_init(void *m, const void *attr) {
-    (void)attr; if (!m) return 22; __qcc_p_sync_init();
+    int t = 0;
+    if (!m) return 22; __qcc_p_sync_init();
+    if (attr) t = *(const int *)attr;
+    if (t != 1 && t != 2) t = 0;
     if (__qp_cs_init) __qp_cs_init(m);
+    __qcc_pth_lock(); __qcc_mtx_reg(m, t); __qcc_pth_unlock();
     return 0;
 }
 int pthread_mutex_destroy(void *m) {
     if (!m) return 22; __qcc_p_sync_init();
     if (__qp_cs_del) __qp_cs_del(m);
+    __qcc_pth_lock(); __qcc_mtx_unreg(m); __qcc_pth_unlock();
     return 0;
 }
 int pthread_mutex_lock(void *m) {
+    int t;
     if (!m) return 22; __qcc_p_sync_init();
+    __qcc_pth_lock(); t = __qcc_mtx_type(m); __qcc_pth_unlock();
+    if (t == 2 && __qcc_cs_owner(m)) return 35; /* ERRORCHECK: 自锁 EDEADLK */
     if (__qp_cs_enter) __qp_cs_enter(m);
     return 0;
 }
 int pthread_mutex_unlock(void *m) {
+    int t;
     if (!m) return 22; __qcc_p_sync_init();
+    __qcc_pth_lock(); t = __qcc_mtx_type(m); __qcc_pth_unlock();
+    if (t == 2 && !__qcc_cs_owner(m)) return 1; /* ERRORCHECK: 非持有者 EPERM */
     if (__qp_cs_leave) __qp_cs_leave(m);
     return 0;
 }
 int pthread_mutex_trylock(void *m) {
+    int t;
     if (!m) return 22; __qcc_p_sync_init();
+    __qcc_pth_lock(); t = __qcc_mtx_type(m); __qcc_pth_unlock();
+    if (t == 2 && __qcc_cs_owner(m)) return 16;
     if (!__qp_cs_try) return 16;
     return __qp_cs_try(m) ? 0 : 16;
 }
-int pthread_mutexattr_init(unsigned long long *a) { if (a) *a = 0; return 0; }
-int pthread_mutexattr_destroy(unsigned long long *a) { (void)a; return 0; }
-int pthread_mutexattr_settype(unsigned long long *a, int t) { (void)a; (void)t; return 0; }
+int pthread_mutexattr_init(int *a) { if (a) *a = 0; return 0; }
+int pthread_mutexattr_destroy(int *a) { (void)a; return 0; }
+int pthread_mutexattr_settype(int *a, int t) { if (!a) return 22; if (t != 0 && t != 1 && t != 2) return 22; *a = t; return 0; }
+
 
 int pthread_cond_init(void *c, const void *attr) {
     (void)attr; if (!c) return 22; __qcc_p_sync_init();
@@ -2050,28 +2194,58 @@ void *pthread_getspecific(unsigned int k) {
     return __qcc_t_get((unsigned long)k);
 }
 
-/* C11 threads.h */
+/* C11 threads.h (C1/C2 修: 与 pthread 同表同代际 — 双 join 返 thrd_error, detach 真回收) */
 int thrd_create(unsigned long long *t, int (*fn)(void *), void *arg) {
-    __qcc_thrd_box *b;
+    int i = -1, k = 0; unsigned int g = 0; void *h = 0;
     if (!t || !fn) return 2;
-    b = (__qcc_thrd_box *)malloc(sizeof(__qcc_thrd_box));
-    if (!b) return 3;
-    b->fn = (void *)fn; b->arg = arg; b->ret = 0; b->h = 0;
-    b->h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_thrd_tramp, (void *)b, 0, 0);
-    if (!b->h) { free(b); return 2; }
-    *t = (unsigned long long)(unsigned long long)b;
+    __qcc_pth_lock();
+    for (k = 0; k < __QCC_PTH_MAX; k++) if (!__qcc_pth_tbl[k].used) { i = k; break; }
+    if (i < 0) { __qcc_pth_unlock(); return 3; }
+    __qcc_pth_tbl[i].used = 1;
+    g = __qcc_pth_tbl[i].gen + 1u;
+    __qcc_pth_tbl[i].gen = g;
+    __qcc_pth_tbl[i].fn = (void *)fn; __qcc_pth_tbl[i].arg = arg;
+    __qcc_pth_tbl[i].ret = 0; __qcc_pth_tbl[i].reti = 0;
+    __qcc_pth_tbl[i].h = 0; __qcc_pth_tbl[i].detached = 0; __qcc_pth_tbl[i].done = 0; __qcc_pth_tbl[i].is_thrd = 1;
+    __qcc_pth_unlock();
+    h = CreateThread(0, 0, (unsigned long(__stdcall *)(void *))__qcc_pth_tramp, (void *)&__qcc_pth_tbl[i], 0, 0);
+    if (!h) { __qcc_pth_lock(); __qcc_pth_tbl[i].used = 0; __qcc_pth_unlock(); return 2; }
+    __qcc_pth_lock();
+    __qcc_pth_tbl[i].h = h;
+    __qcc_pth_unlock();
+    *t = ((unsigned long long)g << 8) | (unsigned long long)(unsigned int)i;
     return 0;
 }
 int thrd_join(unsigned long long t, int *res) {
-    __qcc_thrd_box *b = (__qcc_thrd_box *)(unsigned long long)t;
-    if (!b) return 2;
-    WaitForSingleObject(b->h, 0xFFFFFFFF);
-    CloseHandle(b->h);
-    if (res) *res = b->ret;
-    free(b);
+    int i = -1; __qcc_pth_box *b; void *h = 0;
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b) { __qcc_pth_unlock(); return 2; }
+    if (b->detached) { __qcc_pth_unlock(); return 2; }
+    h = b->h;
+    __qcc_pth_unlock();
+    if (h) WaitForSingleObject(h, 0xFFFFFFFF);
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b || b->detached) { __qcc_pth_unlock(); return 2; }
+    if (res) *res = b->reti;
+    if (b->h) { CloseHandle(b->h); b->h = 0; }
+    b->used = 0;
+    __qcc_pth_unlock();
     return 0;
 }
-int thrd_detach(unsigned long long t) { (void)t; return 0; }
+int thrd_detach(unsigned long long t) {
+    int i = -1; __qcc_pth_box *b;
+    __qcc_pth_lock();
+    b = __qcc_pth_find(t, &i);
+    if (!b) { __qcc_pth_unlock(); return 2; }
+    if (!b->detached) {
+        b->detached = 1;
+        if (b->done) { if (b->h) { CloseHandle(b->h); b->h = 0; } b->used = 0; }
+    }
+    __qcc_pth_unlock();
+    return 0;
+}
 unsigned long long thrd_current(void) {
     unsigned long id = 0;
     __qcc_p_sync_init();
@@ -2087,7 +2261,7 @@ int thrd_sleep(const void *dur, void *rem) {
     else Sleep(1);
     return 0;
 }
-int mtx_init(void *m, int type) { (void)type; return pthread_mutex_init(m, 0); }
+int mtx_init(void *m, int type) { int a = (type & 1) ? 1 : 0; return pthread_mutex_init(m, &a); }
 void mtx_destroy(void *m) { pthread_mutex_destroy(m); }
 int mtx_lock(void *m) { return pthread_mutex_lock(m); }
 int mtx_trylock(void *m) { return pthread_mutex_trylock(m); }
@@ -2111,3 +2285,89 @@ void tss_delete(unsigned int key) { __qcc_tls_init(); if (__qcc_t_free) __qcc_t_
 void *tss_get(unsigned int key) { __qcc_tls_init(); if (!__qcc_t_get) return 0; return __qcc_t_get((unsigned long)key); }
 int tss_set(unsigned int key, void *val) { __qcc_tls_init(); if (!__qcc_t_set) return 2; return __qcc_t_set((unsigned long)key, val) ? 0 : 2; }
 void call_once(int *flag, void (*func)(void)) { if (flag && func && !*flag) { func(); *flag = 1; } }
+
+/* ==== D1568 刀4: 目标程序 竞技场 惰性提交 (__qcc_lazy_init) ====
+   PE 入口 在 注册 本 handler 后 以 MEM_RESERVE 取得 竞技场; 首触页 缺页 → handler 调 VirtualAlloc(MEM_COMMIT)
+   commit 64KB 块 (末页/越界回退 单页) → 返回 EXCEPTION_CONTINUE_EXECUTION。行为等价 全 COMMIT, 私有内存只计触碰页。 */
+#if defined(__GNUC__) && !defined(QCC_RT_PREPENDED)
+/* GCC 宿主路径无 PE 入口预约竞技场: 不注册无界 VEH; 仅保留空接口 */
+void __qcc_lazy_init(void *base) { (void)base; }
+long long __qcc_lz_ensure(long long top) { (void)top; return 1; }
+#else
+/* D1599 刀25 (2026-12-24 虾米): 这两个静态**不得带 `= 0` 初始化器**。
+   根因: qcc 把「带初始化器的静态」登记进后凶(主入口全局初始化), main 开头会重写 0;
+   而 PE 入口(main 之前) 已调 __qcc_lazy_init() 写好 __qcc_lz_va / __qcc_lz_done 并注册了 VEH
+   ⟹ 后凶清零把运行时状态冲掉, VEH 见 __qcc_lz_va==0 返回 0 ⟹ 首触堆页 0xC0000005
+   (实测 tmalloc.c 崩在 malloc 内建 mov %ecx,(%r8); 全局初始化里 malloc 同崩)。
+   无初始化器的静态(.bss 加载器天然 0)不进后凶, 入口写入得以保持到 main 之后。 */
+static void *(*__qcc_lz_va)(void *, unsigned long long, unsigned long, unsigned long);
+/* S0-1 (2026-12-24 虾米): 竞技场 预约区间 [base, limit) — VEH 只允许在此区间内提交.
+   无初始化器 ⟹ 不进后凶 (同刀25). 区间外一律返 0 (普通访问冲突), 不再向 VirtualAlloc
+   提交任意地址: 低位故障 (基址 0) 曾被当成 lpAddress=NULL → 每次新分配 64KB 死循环 (35GB 事故). */
+static long long __qcc_lz_base;
+static long long __qcc_lz_limit;
+/* D1599 刀26 (2026-12-24 虾米): 堆 已提交 高水位 (64K 对齐; 无初始化器 ⟹ 不进后凶); __qcc_lazy_init(base) 设 起点 */
+static long long __qcc_lz_end;
+static long long __qcc_lz_veh(void *ptrs) {
+    long long *rec;
+    long long addr;
+    long long m;
+    long long base;
+    void *r;
+    if (!__qcc_lz_va) return 0;
+    rec = (long long *)((void **)ptrs)[0];
+    if ((rec[0] & 0xFFFFFFFFLL) != 0xC0000005LL) return 0;
+    addr = rec[5];
+    if (__qcc_lz_base == 0 || addr < __qcc_lz_base || addr >= __qcc_lz_limit) return 0;
+    m = 65535;
+    base = addr & ~m;
+    if (base < __qcc_lz_base) base = __qcc_lz_base;
+    if (base + 65536 > __qcc_lz_limit) {
+        m = 4095;
+        base = addr & ~m;
+        if (base < __qcc_lz_base || base + 4096 > __qcc_lz_limit) return 0;
+        r = __qcc_lz_va((void *)base, 4096, 0x1000, 4);
+    } else {
+        r = __qcc_lz_va((void *)base, 65536, 0x1000, 4);
+    }
+    if (!r) return 0;
+    return -1;
+}
+static int __qcc_lz_done; /* 同上: 无 `= 0` 初始化器 (不进后凶) */
+/* D1599 刀26 (2026-12-24 虾米): 堆页 主动 提交保证 —— 系统调用 (ReadFile/WriteFile 等) 由 内核 直接 拷
+   到 用户缓冲, 触 未提交页 时 内核 直接 失败 (不走 用户态 VEH) ⟹ 跨 64K 的 malloc 缓冲 送进 fread 得 0
+   (实测 65535/65536/65542 字节 全 0; 先 手写 b[65536]=0 触发 VEH commit 后 同调用 成功 65542)。
+   由 编译器 在 malloc/calloc/realloc 的 计数器 更新后 发射调用 (top = 新堆顶); 幂等 快路径 top<=end 直接返回。 */
+long long __qcc_lz_ensure(long long start, long long end) {
+    long long p;
+    long long t;
+    long long m;
+    if (!__qcc_lz_va) return 0;
+    if (__qcc_lz_base == 0) return 0;   /* 未初始化 (lazy_init 尚未跑): 留给 VEH, 不乱提交 */
+    if (end <= start) return 1;
+    /* 只处理 完全落在 预约竞技场 [base, limit) 内的堆缓冲；镜像字面量/栈/大区 本就已提交或自有 VEH，拒绝而不钳位
+       (钳位会把 越界范围 放大成整段 [base,limit] commit ⟹ 768MB 提交风暴) */
+    if (start < __qcc_lz_base || end > __qcc_lz_limit) return 0;
+    m = 4095;
+    p = start & ~m;
+    t = (end + m) & ~m;
+    if (t > __qcc_lz_limit) t = __qcc_lz_limit;
+    if (t <= p) return 1;
+    if (!__qcc_lz_va((void *)p, (unsigned long long)(t - p), 0x1000, 4)) return 0;
+    return 1;
+}
+void __qcc_lazy_init(void *base) {
+    void *k;
+    void *(*add)(unsigned long, void *);
+    if (__qcc_lz_done) return;
+    __qcc_lz_done = 1;
+    __qcc_lz_base = (long long)base;
+    /* 竞技场固定 768MiB (堆块取, 见 qcc_zh.jy L50080): 入口只传 base (保持与旧自举代入口兼容) */
+    __qcc_lz_limit = base ? ((long long)base + 0x30000000LL) : 0;
+    __qcc_lz_end = (long long)base;
+    k = load_library("kernel32.dll");
+    __qcc_lz_va = (void *(*)(void *, unsigned long long, unsigned long, unsigned long))get_proc_address(k, "VirtualAlloc");
+    add = (void *(*)(unsigned long, void *))get_proc_address(k, "AddVectoredExceptionHandler");
+    if (__qcc_lz_va && add) add(1, (void *)&__qcc_lz_veh);
+}
+#endif

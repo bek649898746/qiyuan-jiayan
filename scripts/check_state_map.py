@@ -224,10 +224,16 @@ def main():
         # 负例 1：删一条同行声明
         d1 = copy.deepcopy(d)
         target = None
+        # 2026-12-27 K3: 不再硬编码行号 19（源行号随施工漂移 ⟹ setup 假红）；动态选「同行多声明」或首条声明
+        linecnt = {}
         for it in d1['items']:
-            if it['line'] == 19:
+            linecnt[it['line']] = linecnt.get(it['line'], 0) + 1
+        for it in d1['items']:
+            if linecnt.get(it['line'], 0) >= 2:
                 target = it
                 break
+        if target is None and d1['items']:
+            target = d1['items'][0]
         if target:
             d1['items'].remove(target)
             d1['total'] = len(d1['items'])

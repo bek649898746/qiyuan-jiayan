@@ -103,8 +103,15 @@ def render_block(rel, bid, sem):
                 '`; @QCCSKIP guard`，`opt_zh` 整函数跳过（volatile = %s）⟹ 访问必然真实发生；'
                 '无内存屏障/无原子语义（多线程 MMIO 场景需自行处理）|' % g('volatile'))
     if bid == 'restrict':
-        return ('| `restrict` | ✅ | 语法接受，按普通指针处理（restrict = %s；'
-                '暂无别名分析，不据此优化，语义正确）|' % g('restrict'))
+        v = g('restrict')
+        if v == 'ignore':
+            return ('| `restrict` | ✅ | 语法接受，按普通指针处理（restrict = %s；'
+                    '暂无别名分析，不据此优化，语义正确）|' % v)
+        if v == 'alias':
+            return ('| `restrict` | ✅ | 仅 `-O2` 且 AA 位(4096) 开时，restrict 形参指针按 C99 6.7.3.1 '
+                    '承诺互不别名（restrict = %s；据此精化 中端 AA 对象写/CSE；-O1/-O0/--no-mid-aa 不据此优化；'
+                    '限参表满/取址逃逸 fail-closed）|' % v)
+        return '| `restrict` | ? | !!UNSUPPORTED restrict=%s!! |' % v
     if bid == 'atomic':
         return ('| `_Atomic` | ⚠️ | 语法接受；函数含 `_Atomic`/`原子` ⇒ 同走 `; @QCCSKIP guard` '
                 '整函数跳过（atomic = %s）；单线程语义正确，无内存屏障/无原子语义'

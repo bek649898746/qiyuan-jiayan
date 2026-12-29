@@ -128,7 +128,7 @@ def main():
                 if mode == 'ir':
                     env[_QCGEN] = 'ir'
                 else:
-                    env.pop(_QCGEN, None)
+                    env[_QCGEN] = 'legacy'
                 qe = os.path.join(outd, name + '.' + mode + '.exe')
                 r = subprocess.run([cc, src, '-o', qe], cwd=QJ, capture_output=True, timeout=120, env=env)
                 if r.returncode != 0 or not os.path.exists(qe):

@@ -45,7 +45,7 @@ B1_EXPECT = '32769 32770 32771 32780 32770'
 
 def run_cc(exe, args, env_extra=None):
     env = dict(os.environ)
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     if env_extra:
         env.update(env_extra)
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')

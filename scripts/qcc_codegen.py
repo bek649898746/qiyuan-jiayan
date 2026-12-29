@@ -6,9 +6,9 @@
 `QCC_CODEGEN` 字面量（点状调用），没有统一出口。本模块是唯一允许出现该字面量的
 脚本文件；其余脚本一律 `from qcc_codegen import ENV_VAR as _QCC_CODEGEN`。
 
-口径：
-  · 默认后端 = legacy（环境变量不设）；
-  · `ir` 后端 = 候选（须通过「自举」否决条件才可晋升为真源，见 manual/真源决策表.md）；
+口径（2026-12-26 转正）：
+  · 默认后端 = IR（环境变量不设；`-O0` 仍强制关 IR 接管）；
+  · `QCC_CODEGEN=legacy` 显式反选 legacy（保留，不删）；
   · 任何脚本不得再散写变量名字面量，也不得自建第二份定义。
 """
 
@@ -20,9 +20,9 @@ LEGACY = 'legacy'
 
 
 def env_legacy(base=None):
-    """返回一份清除了 codegen 开关的环境字典（默认 legacy 后端）。"""
+    """返回一份显式选中 legacy 后端的副本（默认已切 IR，故须显式设 legacy）。"""
     e = dict(os.environ if base is None else base)
-    e.pop(ENV_VAR, None)
+    e[ENV_VAR] = LEGACY
     return e
 
 

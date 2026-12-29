@@ -88,7 +88,7 @@ def run_case(name, code):
         if env_ir:
             env[_QCGEN] = 'ir'
         else:
-            env.pop(_QCGEN, None)
+            env[_QCGEN] = 'legacy'
         c = subprocess.run([CC, src, '-o', exe], capture_output=True, env=env, cwd=REPO)
         if c.returncode != 0:
             outs[tag] = ('COMPILE-FAIL', (c.stdout or b'')[-300:].decode('utf-8', 'replace'))

@@ -24,7 +24,7 @@ def comp(cc, path, out, ir):
     if ir:
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     return subprocess.run([cc, path, '-c', '-o', out], capture_output=True, env=env,
                           cwd=REPO).returncode == 0
 

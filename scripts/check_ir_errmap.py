@@ -13,6 +13,7 @@
 用法: python scripts/check_ir_errmap.py [编译器]
 退出码: 0 全过 ; 1 有断言失败。
 """
+import io
 import json
 import os
 import re
@@ -118,6 +119,37 @@ if d2 is not None:
         fails.append('解析期错误伪造了 IR 坐标: %r' % (ir2,))
 elif r2.returncode == 0:
     fails.append('负向探针不应编译成功')
+
+# ④ CRLF 检出回归（R4）：探针复制为 CRLF 换行后，--diagnostics=json 仍须可被 json.loads 解析
+#    （codeLine 里 CR/LF/TAB 等控制字符必须正确转义；修复前 codeLine 含裸 \r -> Invalid control character）
+crlf = os.path.join(OUT, 'ir_errmap_probe_crlf.c')
+try:
+    _pb = io.open(PROBE, 'rb').read()
+    _pb = _pb.replace(b'\r\n', b'\n').replace(b'\n', b'\r\n')
+    io.open(crlf, 'wb').write(_pb)
+except Exception as e:
+    fails.append('CRLF 探针生成失败: %s' % e)
+else:
+    dc, rc_ = diag(crlf, 'probe_crlf')
+    if not dc:
+        fails.append('CRLF 探针未产出可解析 JSON 诊断 (rc=%s, stderr=%r)' % (rc_.returncode, (rc_.stderr or '')[:200]))
+    else:
+        ec = dc.get('diagnostics', [{}])[0]
+        irc = ec.get('ir')
+        if not (isinstance(irc, dict) and isinstance(irc.get('node'), int) and irc['node'] >= 0
+                and isinstance(irc.get('block'), int) and irc['block'] >= 0
+                and isinstance(irc.get('func'), str) and irc['func'].strip()
+                and isinstance(irc.get('table'), int) and irc['table'] >= 1):
+            fails.append('CRLF 探针 JSON ir 字段不合规: %r' % (irc,))
+        else:
+            blocks_c, rb_c = cfg_blocks()
+            if blocks_c:
+                nodec = irc.get('node')
+                hitc = [b for b in blocks_c if b[1] <= nodec <= b[2]]
+                if not hitc or irc.get('block') != hitc[0][0]:
+                    fails.append('CRLF 探针 block 与真实块表不一致: 报 %r node=%r' % (irc.get('block'), nodec))
+                else:
+                    print('CRLF 探针: JSON 可解析 · ir=%s · 块表一致' % (irc,))
 
 if fails:
     print('FAIL: T6-4 错构 判据')

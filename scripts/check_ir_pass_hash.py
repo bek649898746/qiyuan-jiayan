@@ -9,8 +9,10 @@ plan 原文: 「跑一次 pass 后，逐遍快照哈希能在 dump 通道 **被�
      （⟹ 哈希 是 IR 的 函数, 不是 内存残留/时间戳）
   ② **敏感度（真打靶）**: 把源里 **一个** 常量改掉（3+4 → 3+5）⟹ 哈希 **必变**
      （⟹ 不是 恒等 空转；同时 证明 通道 真的 反射 IR 变化）
-  ③ **本趟 真变换**: 该源 上 `甲 != 乙`（pass 前/后 哈希 不同 ⟹ pass 真 改了 L1 影子）
-     且 `折叠 > 0`（折叠条数 非零 ⟹ 非空壳）
+  ③ **本趟 真变换（S-4 口径，2026-12-26 同步）**: 默认/-O1 档的纯整数常量二元已在 **发射点折叠**
+     （S-4 折预效），常量折叠pass 无剩余可折 ⟹ 默认档 `甲 == 乙` 属预期，但 `折叠 > 0`；
+     本条以 **`-O0`**（发射点折叠门关闭）跑同源：必须 `甲 != 乙` 且 `折叠 > 0`
+     （pass 本体真改写 L1 影子，非空壳）；同时校验默认/-O0 产物运行输出 == `F 27`。
   ④ **逐遍快照 已落位（按 plan 的「可观测」口径）**: dump 含 `**照散**` 通道行，
      且 其 `遍数` 字段 **>= 2**（⟹ 逐遍 计数 真 在 走, 非 只 一个 瞬时 标量）。
      注: `照散整[]` 数组 亦 已 落位（每趟 变换前/后 各写一格）；数组形态 的 dump 直读
@@ -60,25 +62,30 @@ RE_SAN = re.compile(r'\*\*照散\*\*:\s*甲=(-?\d+)\s*乙=(-?\d+)\s*折叠=(\d+)
 RE_SNAP = re.compile(r'照散\[(\d+)\]\s*哈希=(-?\d+)')
 
 
-def run(src, tag):
+def run(src, tag, flags=None):
     exe = os.path.join(TMP, 'ph_%s.exe' % tag)
-    r = subprocess.run([CC, src, '-o', exe], capture_output=True,
+    r = subprocess.run([CC, src] + (flags or []) + ['-o', exe], capture_output=True,
                        env=dict(os.environ, QCC_DUMP='ir'), cwd=QJ)
     t = ((r.stdout or b'') + (r.stderr or b'')).decode('utf-8', 'replace')
-    return t, r.returncode
+    out = ''
+    if r.returncode == 0 and os.path.exists(exe):
+        q = subprocess.run([exe], capture_output=True, timeout=60)
+        out = (q.stdout or b'').decode('utf-8', 'replace').replace('\r\n', '\n').strip()
+    return t, r.returncode, out
 
 
 fails = []
 print('[check_ir_pass_hash] 编译器 = %s' % CC)
 
-t_a1, _ = run(SRC_A, 'a1')
-t_a2, _ = run(SRC_A, 'a2')
-t_b, _ = run(SRC_B, 'b')
+t_a1, _, o_a1 = run(SRC_A, 'a1')
+t_a2, _, o_a2 = run(SRC_A, 'a2')
+t_b, _, o_b = run(SRC_B, 'b')
+t_o0, _, o_o0 = run(SRC_A, 'o0', ['-O0'])
 
-mA1, mA2, mB = RE_SAN.search(t_a1), RE_SAN.search(t_a2), RE_SAN.search(t_b)
-if not (mA1 and mA2 and mB):
+mA1, mA2, mB, mO0 = RE_SAN.search(t_a1), RE_SAN.search(t_a2), RE_SAN.search(t_b), RE_SAN.search(t_o0)
+if not (mA1 and mA2 and mB and mO0):
     print('  ✗ 未见 `**照散**` 通道行 (甲/乙/折叠)')
-    for lbl, t in (('A1', t_a1), ('A2', t_a2), ('B', t_b)):
+    for lbl, t in (('A1', t_a1), ('A2', t_a2), ('B', t_b), ('O0', t_o0)):
         ln = [l for l in t.split('\n') if '照散' in l][:2]
         print('     %s: %s' % (lbl, ln))
     sys.exit(1)
@@ -87,6 +94,8 @@ a1 = (mA1.group(1), mA1.group(2))
 a2 = (mA2.group(1), mA2.group(2))
 b1 = (mB.group(1), mB.group(2))
 fold_a = int(mA1.group(3))
+o0_ab = (mO0.group(1), mO0.group(2))
+fold_o0 = int(mO0.group(3))
 
 ok1 = (a1 == a2)
 print('  ① 同源可复现: A1=(%s,%s) A2=(%s,%s) ⟹ %s' % (a1[0], a1[1], a2[0], a2[1], '✓' if ok1 else '✗'))
@@ -98,10 +107,11 @@ print('  ② 敏感度: 改一常量 ⟹ B=(%s,%s) vs A=(%s,%s) ⟹ %s' % (b1[0]
 if not ok2:
     fails.append('改一算子 后 哈希 未变（通道 不反射 IR 变化）')
 
-ok3 = (a1[0] != a1[1] and fold_a > 0)
-print('  ③ 本趟真变换: 甲=%s 乙=%s 折叠=%d ⟹ %s' % (a1[0], a1[1], fold_a, '✓' if ok3 else '✗'))
+ok3 = (o0_ab[0] != o0_ab[1]) and (fold_o0 > 0) and (fold_a > 0) and (o_a1 == 'F 27') and (o_o0 == 'F 27')
+print('  ③ 本趟真变换(S-4): -O0 甲=%s 乙=%s 折叠=%d；默认 折叠=%d；运行默认=%r -O0=%r ⟹ %s' % (
+    o0_ab[0], o0_ab[1], fold_o0, fold_a, o_a1, o_o0, '✓' if ok3 else '✗'))
 if not ok3:
-    fails.append('本趟 甲==乙 或 折叠=0（pass 未生效）')
+    fails.append('pass 本体未真变换（-O0 甲==乙 或 折叠=0）或 产物输出不符 F 27')
 
 snaps = RE_SNAP.findall(t_a1)
 passes = int(mA1.group(4)) if mA1.group(4) else -1

@@ -57,7 +57,7 @@ def main():
             continue
         lo, iob = os.path.join(td, 'l.o'), os.path.join(td, 'i.o')
         e = dict(os.environ)
-        e.pop(_QCGEN, None)
+        e[_QCGEN] = 'legacy'
         r1 = subprocess.run([cc, src, '-c', '-o', lo] + flags, capture_output=True, env=e)
         e[_QCGEN] = 'ir'
         r2 = subprocess.run([cc, src, '-c', '-o', iob] + flags, capture_output=True, env=e)

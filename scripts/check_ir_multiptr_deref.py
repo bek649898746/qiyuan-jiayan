@@ -64,7 +64,7 @@ def main():
     with open(src, 'w', encoding='utf-8', newline='\n') as f:
         f.write(SRC)
     base = dict(os.environ)
-    base.pop(_QCGEN, None)
+    base[_QCGEN] = 'legacy'
     base['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     for k in [k for k in base if k.startswith('QCC_DBG') or k == 'QCC_DUMP']:
         base.pop(k, None)

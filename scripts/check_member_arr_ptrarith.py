@@ -69,7 +69,7 @@ EXPECT = '8 8 8 8 4 4 8 16\nd2=2 i=3\n20.5 3.5 30.5 40.5 30.5\nq=20.5 r=5.0'
 
 def run_cc(exe, args, env_extra=None):
     env = dict(os.environ)
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     if env_extra:
         env.update(env_extra)
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')

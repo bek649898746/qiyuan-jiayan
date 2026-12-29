@@ -2,7 +2,8 @@
 
 > **用途**：登录 https://www.bestpractices.dev/projects/15888/ 后，逐项粘贴。
 > **产出**：启元 · 2026-11-02
-> **基线数据**（填表时引用，已实测）：主源 37,221 行 · 特性锚 1,723 个 · 判据脚本 184 个（台账 fixed 179） · manual 18 篇 · 不动点 `899E1242`
+> **基线数据**（**2026-11-02 快照 · 不动点 `899E1242`**，历史归档；引用时必须带此 sha/日期）：主源 37,221 行 · 特性锚 1,723 个 · 判据脚本 184 个（台账 fixed 179） · manual 18 篇 · 不动点 `899E1242`
+> **2026-12-20 G0 口径更新**：① `build_reproducible` 已按 `scripts/check_reproducibility.py` 的 2026-11-02 隔离验收结果**降级重写**（见下）；当前主源 55,238 行 · `CORE_FEAT` 1845 条目 / 盘上 `feat_zh_*.c` 1591 文件 · 不动点 `EB547F3B`（编译器仓 HEAD `15c2945b7` 时点）；本文件其余条目中的 1,723 / 181 / 184 均为 2026-11-02 快照数字，凡对外粘贴请注明快照日期与 sha。
 
 ---
 
@@ -19,30 +20,30 @@
 
 ## ① `build_reproducible` — 可复现构建
 
-**状态**：**Unmet**（2026-12-20 G0.7 降级重写；此前误填 Met；根因：2026-11-02 隔离验收 `scripts/check_reproducibility.py` 自证干净 clone 后因内嵌文件 CRLF 失配，不动点 888F3C97 != C0367707；现行仅同机同种子 `v1==v2==EB547F3B`，不宣称 clone 即同字节）
+**状态**：**Unmet**（2026-12-20 G0.7 降级重写；此前误填 Met）
 
 **理由（直接粘贴）：**
 
 ```
-可复现构建是甲言的立身之本，不是附加特性。
+本项目在“同机 + 同种子”下能验证自举固定点：scripts/build_zh.ps1 比对 v1 == v2 == $expected
+（2026-12-20 时点 $expected = EB547F3B，编译器仓 HEAD 15c2945b7）。
+但这不等于“任何人 clone 仓库就能得到字节级相同的产物”。
 
-甲言是自举编译器：它编译自己的源码（srclib_jiayan/qcc_zh.jy，37,221 行），
-产出的可执行文件再编译一次，两次产物的 SHA256 必须完全相同。
+2026-11-02 的隔离验收已经给出反证：干净 clone 后 build_zh.ps1 报
+「不动点 888F3C97 != 期望 C0367707」。根因是 compat_prelude.h / qcc_rt_ws.c /
+qcc_snprintf_mini.c 未在 .gitattributes 标 `-text`，core.autocrlf=true 时 checkout 出 CRLF，
+被前插进产物后改变了 SHA256。scripts/check_reproducibility.py 就是为此写的自证脚本：
+它要求被内嵌文件 git text=unset 且工作区纯 LF、主源 qcc_zh.jy 纯 LF，否则退出 1。
 
-当前不动点：899E1242（SHA256 前 8 位）
-验证方式：scripts/build_zh.ps1 里的 $expected 变量登记了这个值，
-每次构建都会比对 v1 == v2 == $expected，不符即失败。
+因此当前只能如实声明：可复现性**尚未**达到「clone 即同字节、可跨机独立复算」；
+在同机同种子下的 v1==v2 固定点只证明自举收敛，不证明产物跨环境一致。
+待跨机器/跨平台干净 clone 复算与 check_reproducibility.py 进 CI 后，再重新评估本项。
 
-实测：用种子编译主源约 25–28 秒，产物 18,125,312 字节，
-SHA256 前 8 位 = 899e1242，与 $expected 逐位相同。
-
-这意味着：任何人 clone 仓库、用自带种子编译主源，
-都能得到字节级完全相同的产物 —— 可被独立复算，不需要信任我们。
-
-参考：https://github.com/bek649898746/qiyuan-jiayan/blob/publish/scripts/build_zh.ps1
+数字口径（2026-12-20）：主源 55,238 行；CORE_FEAT 1845 条目 / feat_zh_*.c 1591 文件；
+不动点 EB547F3B（HEAD 15c2945b7 时点）；历史快照 2026-11-02 为 899E1242。
 ```
 
-**需要的 URL**：`https://github.com/bek649898746/qiyuan-jiayan/blob/publish/scripts/build_zh.ps1`
+**需要的 URL**：`https://github.com/bek649898746/qiyuan-jiayan/blob/publish/scripts/check_reproducibility.py`
 
 ---
 
@@ -59,12 +60,12 @@ SHA256 前 8 位 = 899e1242，与 $expected 逐位相同。
 （编译器自检 / 编译运行示例 / 中文关键字 / 代码知识图谱 / 结构化诊断）。
 零依赖、零联网：不需要 gcc，不需要 Python。
 
-第二层：1,723 个特性锚（scripts/feat_*.c）。
+第二层：1,723 个特性锚（2026-11-02 快照 · 899E1242）（scripts/feat_*.c）。
 每个锚都是可直接编译运行的中文源码，头部用 // @EXPECTED 声明期望结果
 （out:文本 / exit:退出码 / compile_fail / err:错误码）。
 运行锚 = 真编译 + 真执行 + 比对输出。
 
-第三层：181 个判据脚本（scripts/check_*.py），针对特定机制做端到端验证
+第三层：181 个判据脚本（2026-11-02 快照 · 899E1242）（scripts/check_*.py），针对特定机制做端到端验证
 （通道生命周期、工作窃取运行时、IR 阶段 1 等）。
 
 另有真实语料验证：lua / zlib / git 源码的编译与运行回归。
@@ -114,7 +115,7 @@ SHA256 前 8 位 = 899e1242，与 $expected 逐位相同。
 
 python scripts/run_tests_zh.py --zh-feat
 
-全量（1,723 个锚，约 20 分钟）：
+全量（1,723 个锚，约 20 分钟；2026-11-02 快照 · 899E1242）：
 
 python scripts/run_tests_zh.py --zh-feat-all
 
@@ -194,7 +195,7 @@ https://github.com/bek649898746/qiyuan-jiayan/actions
 本项目目前是单人维护，没有正式的「两人审查」流程，因此这一项不适用
 （对应的 two_person_review 也如实标为 Unmet）。
 
-但需要说明：本项目的质量把关不依赖人工审查，而依赖 181 个自动化判据脚本。
+但需要说明：本项目的质量把关不依赖人工审查，而依赖 181 个自动化判据脚本（2026-11-02 快照 · 899E1242）。
 
 每个新增特性必须同时提交特性锚（feat_*.c，带 @EXPECTED 断言），
 且该锚要在全量闸中通过。新增锚加入白名单（CORE_FEAT）的规则是：
@@ -222,8 +223,8 @@ https://github.com/bek649898746/qiyuan-jiayan/actions
 
 等价的替代手段是「锚覆盖率」：
   · 291 项机制特性台账，逐项标注实现状态
-  · 1,723 个特性锚覆盖这些机制的正例与反例
-  · 181 个判据脚本做机制级端到端验证
+  · 1,723 个特性锚（2026-11-02 快照 · 899E1242）覆盖这些机制的正例与反例
+  · 181 个判据脚本（2026-11-02 快照 · 899E1242）做机制级端到端验证
 
 我们选择不为了拿分而凑一个覆盖率数字，而是如实说明工具限制。
 若未来 .jy 语言的覆盖率工具出现（或我们自建），会重新评估这一项。

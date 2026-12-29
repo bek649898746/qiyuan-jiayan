@@ -93,6 +93,17 @@ def main():
     ap.add_argument("--jyld", default=os.path.join(ROOT, "jyld.exe"))
     ap.add_argument("--rt", default=os.path.join(ROOT, "lib", "qcc_rt.obj"))
     a = ap.parse_args()
+    if not os.path.exists(a.cc):
+        print("[ERR] 缺件: %s" % a.cc)
+        return 2
+    # R3: jyld.exe / lib/qcc_rt.obj 是构建产物（.gitignore），clean 检出缺件时按需从 tracked 源构建
+    try:
+        from ir_tool_build import ensure_jyld, ensure_rt_obj
+        a.jyld = ensure_jyld(ROOT)
+        a.rt = ensure_rt_obj(ROOT, a.cc)
+    except Exception as e:
+        print("[ERR] R3 按需构建失败: %s" % e)
+        return 2
     for p in (a.cc, a.jyld, a.rt):
         if not os.path.exists(p):
             print("[ERR] 缺件: %s" % p)

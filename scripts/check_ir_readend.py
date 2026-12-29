@@ -28,7 +28,9 @@ sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROBE_S = os.path.join(ROOT, 'scripts', 'probe', 'ir_readend_single.c')
 PROBE_D = os.path.join(ROOT, 'scripts', 'probe', 'ir_readend_double.c')
-EXPECT = 'R821 44 4464 212'
+# 2026-12-26 (S-4 口径同步): 甲言 `字` = signed char（定案）；(字)-300 == -44（非 212）。
+# 双后端现跑均为 `R821 44 4464 -44`；原 EXPECT 212 是旧口径基线过期。
+EXPECT = 'R821 44 4464 -44'
 
 
 def compile_and_run(cc, src):

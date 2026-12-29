@@ -36,7 +36,7 @@ def build(cc, src, out, ir):
     if ir:
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     return subprocess.run([cc, src, '-c', '-o', out], capture_output=True, env=env, cwd=REPO).returncode == 0
 
 

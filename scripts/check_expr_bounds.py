@@ -12,6 +12,7 @@
 退出码 0 = 全部 PASS。
 """
 import argparse, os, subprocess, sys, tempfile, time
+from qcc_codegen import ENV_VAR as _QCGEN  # 唯一真源 (qcc_codegen_single_check)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -29,7 +30,7 @@ def main():
         print('[环境] 找不到编译器:', cc)
         return 2
     env = dict(os.environ)
-    for k in ('QCC_CODEGEN', 'QCC_TEST_BIN', 'QCC_SSA', 'QCC_RA', 'QCC_DOM', 'QCC_DUMP'):
+    for k in (_QCGEN, 'QCC_TEST_BIN', 'QCC_SSA', 'QCC_RA', 'QCC_DOM', 'QCC_DUMP'):
         env.pop(k, None)
     env['QCC_RT_PATH'] = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
     tmp = tempfile.mkdtemp(prefix='expr_bounds_', dir=os.environ.get('TEMP'))

@@ -48,7 +48,7 @@ E_SRC = ('int snprintf(char *, unsigned long long, const char *, ...);\n'       
 
 def run(cmd, env=None, t=600):
     e = dict(os.environ)
-    e.pop(_QCGEN, None)
+    e[_QCGEN] = 'legacy'
     e.pop('QCC_IR_STATS', None)
     e.pop('QCC_IR_MUTATE', None)
     if env:

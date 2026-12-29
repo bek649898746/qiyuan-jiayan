@@ -156,7 +156,7 @@ def compile_one(cc, out, ir, work):
     if ir:
         env[_QCGEN] = 'ir'
     else:
-        env.pop(_QCGEN, None)
+        env[_QCGEN] = 'legacy'
     r = subprocess.run([cc, SRC, '-c', '-o', out], capture_output=True, env=env, cwd=ROOT)
     if r.returncode != 0:
         sys.stderr.write('[ERR] %s 编译失败 rc=%d\n%s\n' % (cc, r.returncode,

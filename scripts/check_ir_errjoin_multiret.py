@@ -12,7 +12,7 @@
      把 9001 分支也跳过 ⟹ 少一条 jmp。修：条件加 `|| 节值表[数] == 9001`。
 
 判据（全部通过才 PASS）：
-  S1 静态防回退：主源含 R10 ERRJOINRET 标注 + `|| 节值表[数] == 9001)` jmp 条件
+  S1 静态防回退：主源含 R10 ERRJOINRET 标注 + `|| 节值表[数] == 9001) && !(数 == 末返节 && 本函有调))` jmp 条件 (R4 补 末返节 守卫)
   B1 错误联合返回（最小）legacy vs IR `-c` 逐字节相同
   B2 多返回打包（最小）legacy vs IR `-c` 逐字节相同
   B3/B4 D3 两锚 feat_zh_err_transfer_return_ok / feat_zh_multiret151_combo_ok legacy vs IR 逐字节相同
@@ -57,7 +57,7 @@ def sha(path):
 
 def run_cc(exe, args, env_extra=None):
     env = dict(os.environ)
-    env.pop(_QCGEN, None)
+    env[_QCGEN] = 'legacy'
     if env_extra:
         env.update(env_extra)
     rt = os.path.join(ROOT, 'srclib', 'qcc_rt.c')
@@ -87,7 +87,7 @@ def main():
     print('=' * 74)
 
     src = open(MAIN, encoding='utf-8').read()
-    ok_s = ('R10 ERRJOINRET' in src and '|| 节值表[数] == 9001) { 相对跳转' in src)
+    ok_s = ('R10 ERRJOINRET' in src and '|| 节值表[数] == 9001) && !(数 == 末返节 && 本函有调)) { 相对跳转' in src)
     if not ok_s:
         bad += 1
     print('%-4s %-24s %s' % ('PASS' if ok_s else 'FAIL', 'S1_两修标注',
