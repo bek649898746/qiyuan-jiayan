@@ -1,4 +1,4 @@
-﻿# 启元 · 甲言
+# 启元 · 甲言
 
 > **English?** → [`README.en.md`](README.en.md) — 99% English, written for non-Chinese readers and AI agents.
 
@@ -44,7 +44,7 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 | 你可能想知道 | 答案 |
 |:--|:--|
 | **要装什么？** | **什么都不用装**。clone 下来直接跑种子：Windows 用 `qcc_zh_seed.exe`（PE），**Linux 用 `qcc_zh_seed_elf`（ELF x86-64）** —— 不需要 gcc，不需要 Python |
-| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 2052 / DIFF 0**（**对谁：legacy 与 IR 两后端 `.o` 逐字节一致，同作者同读法，非 vs gcc**；与 gcc 的外部对照见 `tools/semantic_anchors` 51 锚；2026-12-19 口径，pin/证据见 `grok-build/_evidence/.../corpus_scan.log`）—— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 17/24 · sqlite 2/2 · redis 42/102 · PostgreSQL 103/104 · curl 132/133 · CPython 125/127 · OpenSSL 64/65 · FFmpeg 965/1107 · Git 449/450。明细与口径见 [语料验收](manual/语料验收.md) · [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
+| **能编译真东西吗？** | **13 套真实开源项目、2275 个 `.c`**：**SAME 2086 / DIFF 20 / BOTH-FAIL 169**（**对谁：legacy 与 IR 两后端 `.o` 逐字节一致，同作者同读法，非 vs gcc**；与 gcc 的外部对照见 `tools/semantic_anchors` 51 锚；**2026-12-30 实测**（2026-12-19 旧值 SAME 2052 / DIFF 0 / BOTH-FAIL 223），pin/证据见 `grok-build/_evidence/.../corpus_scan.log`）—— lua 35/35 · zlib 15/15 · libpng 18/18 · libjpeg 85/93 · tinycc 17/24 · sqlite 2/2 · redis 42/102 · PostgreSQL 103/104 · curl 132/133 · CPython 125/127 · OpenSSL 64/65 · FFmpeg 965/1107 · Git 449/450。明细与口径见 [语料验收](manual/语料验收.md) · [为什么用它](README_WHY.md)。<br>**Git 2.45.2 源码零改动**（4,480 个文件 SHA256 与官方 `git-v2.45.2.tar.gz` 逐一相同，可自行验证），链接后运行输出 `git version 2.45.2` |
 | **怎么证明它没编错？** | **自举不动点**：用它编自己 → 产物再编一次 → 两次 SHA256 必须相等。你可以自己跑，不必信我们 |
 
 **下一步** → [为什么用它](README_WHY.md) · [**为 AI 设计**](README_AI.md) · [仓库导航（哪个目录干什么）](manual/仓库导航.md) · [快速上手](manual/快速上手.md)
@@ -204,7 +204,7 @@ powershell -File scripts/audit_facts.ps1     # 1 秒导出全基线（每个数�
 > | **编译报错 / 产物不对 / 想追内部状态** | [`manual/白盒调试指南.md`](manual/白盒调试指南.md) —— 按症状查 + 每个开关实测输出行数 |
 > | **真泛型单态化**（`泛型函数`+`实例`，与宏展开的区别） | [`manual/泛型单态化.md`](manual/泛型单态化.md) —— 含副作用铁证（实参求值一次 vs 多次） |
 > | **编译期比 C 多拦什么**（可空/越界/未初始化/单赋值） | [`manual/编译期检查清单.md`](manual/编译期检查清单.md) —— 每条附实测报错原文 + gcc 对比 |
-> | **工程优势（可量化的）** | [`manual/工程优势清单.md`](manual/工程优势清单.md) —— 14.54MB vs rustc 1292MB · 接口摘要省 93.3% · 确定性构建 · fail-closed 自证 |
+> | **工程优势（可量化的）** | [`manual/工程优势清单.md`](manual/工程优势清单.md) —— 5.4MB 单文件 vs gcc 773MB / rustc 817MB 工具链（2026-12-30 实测） · 接口摘要省 93.3% · 确定性构建 · fail-closed 自证 |
 > | **支持哪些特性** | [`SUPPORT_MATRIX.md`](SUPPORT_MATRIX.md) |
 > | **English / AI agent 入口** | [`README.en.md`](README.en.md) · [`llms.txt`](llms.txt) |
 > | **了解设计动机与架构** | 本页下方 |

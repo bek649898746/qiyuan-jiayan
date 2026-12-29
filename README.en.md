@@ -23,7 +23,7 @@ The compiler:
 
 ## 30-second self-check
 
-The repo ships **one** prebuilt compiler (`qcc_zh_seed.exe`, 18.08 MB — a frozen fixpoint artifact, deliberately committed so you need nothing else).
+The repo ships **one** prebuilt compiler (`qcc_zh_seed.exe`, 5.4 MB — a frozen fixpoint artifact, deliberately committed so you need nothing else).
 
 ```powershell
 git clone https://gitee.com/zheng-yuhe-from-guangdong/qi-yuan--jia-yan.git
@@ -41,27 +41,27 @@ It checks: compiler selftest → compile & run the bundled example → Chinese k
 
 | Fact | Value | How to check |
 |---|---|---|
-| Chinese main source | `srclib_jiayan/qcc_zh.jy` · **54,545 lines**, all-Chinese identifiers | `(Get-Content srclib_jiayan/qcc_zh.jy).Count` |
+| Chinese main source | `srclib_jiayan/qcc_zh.jy` · **63,119 lines**, all-Chinese identifiers | `(Get-Content srclib_jiayan/qcc_zh.jy).Count` |
 | Bootstrap convergence | **`v1 == v2 == $expected`** (one-step) — **hash is not pinned here**; the single source of truth is the `$expected` value inside the script | `scripts/build_zh.ps1 -NoSeed` |
 | Chinese feature anchors | **1,495** files `scripts/feat_zh_*.c` | `(Get-ChildItem scripts/feat_zh_*.c).Count` |
 | Language mechanism ledger | **291 items**: 284 implemented / 2 surface-only / 5 missing | `manual/机制特性实现表.md` |
 | Chinese keywords | **38** (15 statements + 23 type modifiers) | `manual/中文关键字表.md` |
 | Compiler test cases | **353** | `(git ls-files tests/qcc).Count` |
 
-**The bootstrap claim is real and cheap to verify**: run `scripts/build_zh.ps1 -NoSeed` and watch `v1 == v2`. Full chain takes ~830 s (8-core) / 1,528 s (low-RAM); the 9-second script above is the quick path.
+**The bootstrap claim is real and cheap to verify**: run `scripts/build_zh.ps1 -NoSeed` and watch `v1 == v2`. Full chain takes ~75 s (8-core, 2026-12-24 measured) / 1,528 s (low-RAM); the 9-second script above is the quick path.
 
 ## What makes it unusual
 
 - **Determinism**: no timestamps, no ASLR leakage, no environment dependence in output. Same source ⇒ same SHA256, always. This is what makes `v1 == v2` meaningful.
 - **AI-oriented interfaces built into the compiler** (not bolted on):
-  - `--interface` — dumps function signatures + struct layouts (fields, offsets, sizes) as JSON. On the 54,545-line self-source (2026-12-19 measured): **2,400 functions / 122 structs / 135 typedefs / 1,856 globals / 176 enums, ~20 s**.
+  - `--interface` — dumps function signatures + struct layouts (fields, offsets, sizes) as JSON. On the 63,119-line self-source (2026-12-30 measured): **2,400 functions / 122 structs / 135 typedefs / 1,856 globals / 176 enums, ~20 s**.
   - `-graph` — call graph + layout-risk ranking as JSON.
   - `--refs` — "who references X" as JSON.
   - `--dj / --diagnostics=json` — structured errors with `code`, `location`, `fixes[]`, and the offending `codeLine`.
 - **Real-world scale**: the v1.0 milestone compiled and ran **git-2.45.2** with this self-hosted chain. That source is not redistributed (third-party license), so it is documented rather than reproducible in-repo — see `GIT_RUN_ADAPTATIONS.md`.
   *Scale:* the official tarball measures **581 `.c` files / 352,215 lines** in full (416 `.c` / 315,863 lines excluding `t/ contrib/ oss-fuzz/ compat/`). An earlier doc said "≈364k lines of C"; **its counting basis was not recorded**, so treat that figure as approximate — the two sources above are the reproducible ones.
 - **A real optimizer — at the assembly layer**: `opt_zh` (`srclib/opt_zh.jy`, **2,586 lines of Jiayan**) runs **16 pass classes**: stack spill / stack merge / cancel-pairs / unreachable jumps / unreachable returns / copy propagation / jump-to-next-line / frame-slot same-address / dead-store overwrite / zero-stack-adjust / G-DCE / compare-branch fusion / arithmetic immediate fusion / cross-block forwarding / push-readback / immediate shortening — plus compile-time constant folding and DCE. Verified by `scripts/check_opt_census.py` through **two independent paths**: the shipped tool's per-class counts must equal the checker's own recount on the input.
-- **Zero TODO markers in 54,545 lines**, ~29% comment density (by character count; 9% by line count), 1,745 feature-anchor entries (1,495 files).
+- **Zero TODO markers in 54,545 lines**, ~29% comment density (by character count; 9% by line count), 1,847 feature-anchor entries (1,593 files).
 
 ## Honest limitations
 
@@ -80,7 +80,7 @@ These are stated plainly rather than hidden:
 |---|---|
 | `README.md` | Full overview (Chinese) — start here if you read Chinese |
 | `manual/快速上手.md` | Getting started, with pass criteria |
-| `manual/源码导航.md` | **How to navigate ~37,000 lines** — pipeline map, 5 giant functions, AI-interface recipes |
+| `manual/源码导航.md` | **How to navigate ~63,000 lines** — pipeline map, 5 giant functions, AI-interface recipes |
 | `manual/数据口径与核验方法.md` | Every number's provenance, **including an explicit list of what cannot be verified** |
 | `manual/作品介绍.md` | Project narrative / competition submission |
 | `llms.txt`, `llms-full.txt` | Full fact sheet for AI consumption (Chinese) |

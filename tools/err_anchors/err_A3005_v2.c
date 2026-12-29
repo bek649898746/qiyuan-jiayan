@@ -1,0 +1,13 @@
+// @EXPECTED err:A3005
+// @EXPECTED compile_fail
+/* D2 distinct trigger form (for1) for A3005 (2026-12-19) */
+整 主(空) {
+遍 (整 循次 = 0; 循次 < 1; 循次++) {
+
+    存期 域;
+    存期 域;
+    返 0;
+
+    }
+    返 0;
+}
